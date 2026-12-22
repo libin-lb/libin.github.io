@@ -160,9 +160,13 @@ function showQ(){
  <div class="card">
  <div class="badges">${x.star?`<span class="badge star">${ICONS.star}重点43</span>`:""}<span class="badge" style="background:${COLORS[x.type]}">${ICONS[x.type]}${x.type}</span></div>
  <div class="q">${esc(x.q)}</div>${body}<div id="fb"></div>
- </div></div>`;
+ </div>
+ <div class="selfrow" style="margin-top:14px"><button class="self no" ${idx===0?"disabled style=\"opacity:.4\"":""} onclick="prev()">‹ 上一题</button><button class="self yes" ${idx+1>=cur.length?"disabled style=\"opacity:.4\"":""} onclick="next()">下一题 ›</button></div>
+ </div>`;
  window.scrollTo(0,0);
- const inp=document.getElementById("in");if(inp&&x.type==="填空")inp.focus();
+ const inp=document.getElementById("in");
+ if(results[idx]){const r=results[idx];if(inp)inp.value=r.given==="已掌握"||r.given==="还要背"?"":r.given;if(x.showOpts)x.showOpts.forEach((o,j)=>{const el=document.getElementById("o"+j);if(o===x.a)el.classList.add("right");else if(o===r.given)el.classList.add("wrong")});record(r.given,r.ok)}
+ else if(inp&&x.type==="填空")inp.focus();
 }
 function lockInputs(){
  document.querySelectorAll(".opt").forEach(el=>el.disabled=true);
@@ -196,6 +200,7 @@ function reveal(){if(results[idx])return;const x=cur[idx];lockInputs();document.
  <div class="selfrow"><button class="self yes" onclick="selfRate(true)">✓ 已掌握</button><button class="self no" onclick="selfRate(false)">↻ 还要背</button></div>`}
 function selfRate(ok){if(results[idx])return;record(ok?"已掌握":"还要背",ok)}
 function next(){idx++;if(idx<cur.length)showQ();else grade()}
+function prev(){if(idx>0){idx--;showQ()}}
 function grade(){
  const rows=results.filter(Boolean);
  const graded=rows.filter(r=>r.ok!==null).length,score=rows.filter(r=>r.ok===true).length;
