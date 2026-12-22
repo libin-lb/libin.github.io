@@ -133,7 +133,7 @@ function home(){
  </div>`;
  window.scrollTo(0,0);
 }
-let cur=[],mode="",idx=0,results=[];
+let cur=[],mode="",idx=0,results=[],autoTimer=null;
 function start(t){
  mode=t;let pool;
  if(t==="★重点43")pool=ALL.filter(x=>x.star);
@@ -147,6 +147,7 @@ function start(t){
 function rightText(x){if(x.showOpts){const i=x.showOpts.indexOf(x.a);return `${"ABCDE"[i]}. ${x.a}`}return x.a}
 function ansLabel(x){return x.type==="名词"?"释义":x.type==="计算"?"分步解析":(x.type==="大题"?"参考答案":"正确答案")}
 function showQ(){
+ clearTimeout(autoTimer);
  const x=cur[idx];let body="";
  if(x.type==="填空")body=`<input class="fill" id="in" placeholder="把答案填在这里，意思差不多就算对，多个空空格隔开就行" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')checkFill()"><button class="primary" id="fillbtn" onclick="checkFill()">提交判分</button>`;
  else if(x.showOpts)body=x.showOpts.map((o,j)=>`<button class="opt" id="o${j}" onclick="checkOpt(${j})"><span class="letter">${"ABCDE"[j]}</span><span>${esc(o)}</span></button>`).join("");
@@ -165,7 +166,7 @@ function showQ(){
  </div>`;
  window.scrollTo(0,0);
  const inp=document.getElementById("in");
- if(results[idx]){const r=results[idx];if(inp)inp.value=r.given==="已掌握"||r.given==="还要背"?"":r.given;if(x.showOpts)x.showOpts.forEach((o,j)=>{const el=document.getElementById("o"+j);if(o===x.a)el.classList.add("right");else if(o===r.given)el.classList.add("wrong")});record(r.given,r.ok)}
+ if(results[idx]){const r=results[idx];if(inp)inp.value=r.given==="已掌握"||r.given==="还要背"?"":r.given;if(x.showOpts)x.showOpts.forEach((o,j)=>{const el=document.getElementById("o"+j);if(o===x.a)el.classList.add("right");else if(o===r.given)el.classList.add("wrong")});record(r.given,r.ok,false)}
  else if(inp&&x.type==="填空")inp.focus();
 }
 function lockInputs(){
@@ -174,7 +175,7 @@ function lockInputs(){
  const fb=document.getElementById("fillbtn");if(fb)fb.disabled=true;
  const rb=document.getElementById("revbtn");if(rb)rb.disabled=true;
 }
-function record(given,ok){
+function record(given,ok,fresh=true){
  const x=cur[idx];
  results[idx]={x,given,ok};
  if(ok!==null){if(ok)wrong=wrong.filter(k=>k!==x.key);else if(!wrong.includes(x.key))wrong.push(x.key);localStorage.setItem("yichuan315_wrong",JSON.stringify(wrong))}
@@ -189,8 +190,10 @@ function record(given,ok){
  ${x.type==="填空"&&ok===false?`<button class="self yes" style="width:100%;margin-bottom:10px" onclick="overrideFill()">意思对了，改判答对</button>`:""}
  <button class="primary" onclick="next()">${idx+1<cur.length?"下一题 ›":"看结果 ›"}</button>`;
  document.getElementById("fb").scrollIntoView({behavior:"smooth",block:"nearest"});
+ clearTimeout(autoTimer);
+ if(fresh&&idx+1<cur.length)autoTimer=setTimeout(()=>next(),ok===false?3000:1200);
 }
-function overrideFill(){record(results[idx].given,true)}
+function overrideFill(){clearTimeout(autoTimer);record(results[idx].given,true)}
 function checkFill(){if(results[idx])return;const v=document.getElementById("in").value.trim();if(!v){alert("先填答案再提交");return}record(v,fillOk(v,cur[idx].a))}
 function checkOpt(j){if(results[idx])return;const x=cur[idx],given=x.showOpts[j];x.showOpts.forEach((o,k)=>{const el=document.getElementById("o"+k);if(o===x.a)el.classList.add("right");else if(k===j)el.classList.add("wrong")});record(given,given===x.a)}
 function reveal(){if(results[idx])return;const x=cur[idx];lockInputs();document.getElementById("fb").innerHTML=`
@@ -199,8 +202,8 @@ function reveal(){if(results[idx])return;const x=cur[idx];lockInputs();document.
  ${x.explain?`<div class="explain">${esc(x.explain)}</div>`:""}</div>
  <div class="selfrow"><button class="self yes" onclick="selfRate(true)">✓ 已掌握</button><button class="self no" onclick="selfRate(false)">↻ 还要背</button></div>`}
 function selfRate(ok){if(results[idx])return;record(ok?"已掌握":"还要背",ok)}
-function next(){idx++;if(idx<cur.length)showQ();else grade()}
-function prev(){if(idx>0){idx--;showQ()}}
+function next(){clearTimeout(autoTimer);idx++;if(idx<cur.length)showQ();else grade()}
+function prev(){clearTimeout(autoTimer);if(idx>0){idx--;showQ()}}
 function grade(){
  const rows=results.filter(Boolean);
  const graded=rows.filter(r=>r.ok!==null).length,score=rows.filter(r=>r.ok===true).length;
