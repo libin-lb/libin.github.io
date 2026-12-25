@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>无字母盲打键盘</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#06080f; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
+    --text:#f2f5ff; --muted:#8b94ad; --cyan:#22d3ee; --violet:#8b5cf6;
+    --green:#34d399; --red:#fb4d6d; --amber:#fbbf24;
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    min-height:100dvh; color:var(--text); color-scheme:dark;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(560px 380px at 12% -6%, rgba(34,211,238,.16), transparent 62%),
+      radial-gradient(620px 420px at 96% 4%, rgba(139,92,246,.18), transparent 62%),
+      radial-gradient(700px 500px at 50% 112%, rgba(34,211,238,.08), transparent 60%),
+      var(--bg);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    touch-action:manipulation;
+  }
+  button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; min-height:36px; }
+  .wrap{ max-width:600px; margin:0 auto; padding:18px 16px 22px; }
+
+  /* ---------- top controls ---------- */
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .segmented{
+    display:flex; padding:4px; gap:4px; border-radius:999px;
+    background:rgba(255,255,255,.05); border:1px solid var(--line);
+    backdrop-filter:blur(10px);
+  }
+  .segmented button{
+    padding:8px 20px; border-radius:999px; font-size:15px; font-weight:700;
+    color:var(--muted); transition:all .22s ease; white-space:nowrap;
+  }
+  .segmented button.active{
+    color:#fff; background:linear-gradient(120deg,var(--cyan),var(--violet));
+    box-shadow:0 4px 18px rgba(99,102,241,.45);
+  }
+  .top-actions{ display:flex; gap:8px; }
+  .icon-btn{
+    width:42px; height:42px; border-radius:50%; display:grid; place-items:center;
+    background:rgba(255,255,255,.05); border:1px solid var(--line); color:#c7cede;
+    transition:all .2s ease;
+  }
+  .icon-btn:active{ transform:scale(.92); }
+  .icon-btn svg{ width:19px; height:19px; }
+  .icon-btn.off{ color:#525b73; }
+
+  /* ---------- stats ---------- */
+  .stats{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:16px; }
+  .stat{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:10px 4px 9px; text-align:center; backdrop-filter:blur(10px);
+  }
+  .stat .label{ font-size:11px; color:var(--muted); letter-spacing:.14em; }
+  .stat .value{ font-size:20px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .stat .value.hot{ color:var(--amber); text-shadow:0 0 16px rgba(251,191,36,.55); }
+  .progress{ height:6px; border-radius:99px; background:rgba(255,255,255,.07); margin-top:12px; overflow:hidden; }
+  .progress-fill{
+    height:100%; width:0%; border-radius:99px;
+    background:linear-gradient(90deg,var(--cyan),var(--violet));
+    box-shadow:0 0 12px rgba(99,102,241,.7); transition:width .35s ease;
+  }
+
+  /* ---------- word card ---------- */
+  .card{
+    margin-top:14px; border-radius:26px; padding:18px 16px 16px; text-align:center;
+    background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+    border:1px solid var(--line); backdrop-filter:blur(14px);
+    box-shadow:0 22px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+    transition:border-color .3s ease, box-shadow .3s ease;
+  }
+  .card.success{ border-color:rgba(52,211,153,.55); box-shadow:0 0 0 1px rgba(52,211,153,.35),0 18px 44px rgba(16,185,129,.22); }
+  .card.shake{ animation:shake .38s ease; }
+  @keyframes shake{ 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 45%{transform:translateX(6px)} 70%{transform:translateX(-4px)} 88%{transform:translateX(2px)} }
+  .card-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .chip{
+    font-size:12px; font-weight:700; letter-spacing:.06em; color:#a5f3fc;
+    background:rgba(34,211,238,.1); border:1px solid rgba(34,211,238,.28);
+    padding:5px 11px; border-radius:999px; white-space:nowrap;
+  }
+  .score{ font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .score b{ color:var(--text); font-size:16px; }
+  .word{
+    margin:14px 0 4px; font-size:58px; font-weight:900; letter-spacing:.14em; text-indent:.14em;
+    line-height:1.15; text-shadow:0 6px 34px rgba(139,92,246,.35);
+  }
+  .word.len3{ font-size:50px; } .word.len4{ font-size:44px; }
+  .slots{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px 14px; min-height:42px; margin-top:10px; }
+  .syllable{ display:flex; gap:4px; }
+  .slot{
+    width:24px; height:36px; border-radius:8px; display:grid; place-items:center;
+    font-size:19px; font-weight:700; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    color:#fff; background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.1); border-bottom:3px solid rgba(255,255,255,.16);
+  }
+  .slot.current{ border-color:rgba(34,211,238,.75); box-shadow:0 0 0 1px rgba(34,211,238,.4),0 0 16px rgba(34,211,238,.25); animation:slotPulse 1.1s ease-in-out infinite; }
+  @keyframes slotPulse{ 0%,100%{box-shadow:0 0 0 1px rgba(34,211,238,.25)} 50%{box-shadow:0 0 0 1px rgba(34,211,238,.65),0 0 18px rgba(34,211,238,.35)} }
+  .slot.filled{ background:rgba(52,211,153,.14); border-color:rgba(52,211,153,.45); border-bottom-color:rgba(52,211,153,.7); animation:pop .22s ease; }
+  @keyframes pop{ 0%{transform:scale(1.28)} 100%{transform:scale(1)} }
+  .slot .hint-letter{ color:rgba(251,191,36,.85); }
+  .feedback{ min-height:24px; margin-top:12px; font-size:14px; font-weight:600; color:var(--muted); }
+  .feedback.good{ color:var(--green); } .feedback.bad{ color:var(--red); } .feedback.info{ color:#a5f3fc; }
+
+  /* ---------- keyboard ---------- */
+  .keyboard{ margin-top:16px; user-select:none; -webkit-user-select:none; }
+  .kb-row{ display:flex; gap:6px; margin-bottom:6px; }
+  .kb-row:last-child{ margin-bottom:0; }
+  .key{
+    position:relative; flex:1 1 0; min-width:0; height:clamp(54px,9.5dvh,68px);
+    border-radius:14px; display:grid; place-items:center;
+    background:linear-gradient(180deg,#262e44,#171d2e);
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14), inset 0 -3px 0 rgba(0,0,0,.45), 0 5px 14px rgba(0,0,0,.35);
+    transition:background .15s ease, box-shadow .15s ease, transform .06s ease;
+  }
+  .key::after{ content:""; width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.15); }
+  .key.bump::before{
+    content:""; position:absolute; bottom:9px; left:50%; transform:translateX(-50%);
+    width:15px; height:3px; border-radius:99px; background:rgba(255,255,255,.38);
+  }
+  .key:active{ transform:translateY(2px); }
+  .key.correct{ background:linear-gradient(180deg,#34d399,#059669); box-shadow:0 0 22px rgba(52,211,153,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+  .key.wrong{ background:linear-gradient(180deg,#fb4d6d,#be123c); box-shadow:0 0 22px rgba(251,77,109,.55); animation:keyShake .32s ease; }
+  @keyframes keyShake{ 0%,100%{transform:translateX(0)} 30%{transform:translateX(-4px)} 65%{transform:translateX(4px)} }
+  .key.reveal{ border-color:var(--amber); animation:revealPulse .45s ease-in-out 3; }
+  @keyframes revealPulse{
+    0%,100%{ box-shadow:0 0 0 1px rgba(251,191,36,.4), inset 0 1px 0 rgba(255,255,255,.14); }
+    50%{ box-shadow:0 0 0 2px rgba(251,191,36,.95), 0 0 26px rgba(251,191,36,.65); background:linear-gradient(180deg,#4a3a14,#2b2110); }
+  }
+  .key.fn{ flex:1.55 1 0; font-size:13px; font-weight:700; color:#aeb8d0; letter-spacing:.04em; white-space:nowrap; padding:0 2px; }
+  .key.fn::after{ content:none; }
+  .key.fn:active{ background:linear-gradient(180deg,#313b58,#1e2639); }
+
+  .kb-grid9{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .kb-grid9 .key{ height:clamp(68px,11dvh,84px); border-radius:18px; }
+  .kb-grid9 .key::after{ width:7px; height:7px; }
+  .key.punct{ font-size:16px; color:#7d87a3; letter-spacing:.18em; text-indent:.18em; }
+  .key.punct::after{ content:none; }
+  .fn-row{ display:flex; gap:8px; margin-top:8px; }
+  .fn-row .key{ height:50px; font-size:14px; }
+  .note{ text-align:center; color:#626c87; font-size:12px; margin-top:14px; line-height:1.7; }
+
+  /* ---------- settlement ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:20; display:none; place-items:center; padding:18px;
+    background:rgba(3,5,11,.74); backdrop-filter:blur(9px); overflow:hidden;
+    padding-bottom:max(18px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .overlay.show{ display:grid; }
+  .panel{
+    width:min(430px,100%); max-height:92dvh; overflow:auto; text-align:center;
+    border-radius:30px; padding:30px 24px 24px; position:relative;
+    background:linear-gradient(170deg,#1a2138,#0d1120);
+    border:1px solid rgba(255,255,255,.13);
+    box-shadow:0 34px 80px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.1);
+    animation:panelIn .45s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes panelIn{ from{ transform:translateY(34px) scale(.94); opacity:0; } to{ transform:none; opacity:1; } }
+  .panel .level-line{ font-size:13px; color:var(--muted); letter-spacing:.2em; }
+  .grade{
+    font-size:96px; font-weight:900; line-height:1.05; margin:6px 0 0;
+    background:linear-gradient(135deg,#fde68a,#f59e0b 45%,#fb7185);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 10px 30px rgba(245,158,11,.35));
+  }
+  .grade-word{ font-size:19px; font-weight:800; margin-top:2px; }
+  .grade-sub{ font-size:13px; color:var(--muted); margin-top:6px; line-height:1.6; }
+  .result-grid{ display:grid; grid-template-columns:1fr 1fr; gap:9px; margin:20px 0 6px; }
+  .result-cell{ background:rgba(255,255,255,.045); border:1px solid var(--line); border-radius:16px; padding:12px 6px; }
+  .result-cell .r-label{ font-size:11px; color:var(--muted); letter-spacing:.16em; }
+  .result-cell .r-value{ font-size:23px; font-weight:800; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .result-cell .r-value small{ font-size:13px; color:var(--muted); font-weight:600; }
+  .best-line{ font-size:12px; color:#626c87; margin-top:8px; min-height:16px; }
+  .panel-btns{ display:flex; flex-direction:column; gap:9px; margin-top:16px; }
+  .btn-primary{
+    height:54px; border-radius:16px; font-size:17px; font-weight:800; color:#fff;
+    background:linear-gradient(120deg,var(--cyan),var(--violet));
+    box-shadow:0 12px 30px rgba(99,102,241,.45); transition:transform .15s ease;
+  }
+  .btn-primary:active{ transform:scale(.97); }
+  .btn-row{ display:flex; gap:9px; }
+  .btn-ghost{
+    flex:1; height:50px; border-radius:16px; font-size:15px; font-weight:700; color:#c7cede;
+    background:rgba(255,255,255,.055); border:1px solid var(--line); transition:transform .15s ease;
+  }
+  .btn-ghost:active{ transform:scale(.97); }
+  .confetti{ position:absolute; top:-14px; width:8px; height:13px; border-radius:2px; pointer-events:none; animation:fall linear forwards; }
+  @keyframes fall{ to{ transform:translateY(108dvh) rotate(680deg); opacity:.15; } }
+
+  @media (min-width:700px){
+    .wrap{ padding-top:34px; }
+    .word{ font-size:68px; } .word.len3{ font-size:58px; } .word.len4{ font-size:52px; }
+    .key{ height:70px; } .kb-grid9 .key{ height:88px; }
+    .stat .value{ font-size:23px; }
+  }
+  @media (max-height:700px){
+    .wrap{ padding-top:12px; }
+    .stats{ margin-top:12px; } .card{ padding:14px 14px 12px; margin-top:11px; }
+    .word{ font-size:46px; margin-top:10px; } .word.len3{ font-size:42px; } .word.len4{ font-size:38px; }
+    .keyboard{ margin-top:12px; } .key{ height:50px; } .kb-grid9 .key{ height:62px; }
+    .feedback{ margin-top:8px; } .slots{ margin-top:7px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topbar">
+    <div class="segmented" role="group" aria-label="键盘模式">
+      <button type="button" id="mode26" class="active" aria-pressed="true">26键</button>
+      <button type="button" id="mode9" aria-pressed="false">9键</button>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="soundBtn" aria-label="声音开关" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="sound-waves" d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="restartBtn" aria-label="重新开始本关">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <section class="stats" aria-label="成绩统计">
+    <div class="stat"><div class="label">进度</div><div class="value" id="statProgress">1/10</div></div>
+    <div class="stat"><div class="label">准确率</div><div class="value" id="statAccuracy">--</div></div>
+    <div class="stat"><div class="label">连击</div><div class="value" id="statCombo">0</div></div>
+    <div class="stat"><div class="label">用时</div><div class="value" id="statTime">0:00</div></div>
+  </section>
+  <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+  <section class="card" id="wordCard">
+    <div class="card-head">
+      <span class="chip" id="levelChip">盲打挑战 · 第1关</span>
+      <span class="score">得分 <b id="scoreVal">0</b></span>
+    </div>
+    <div class="word" id="wordText">时光</div>
+    <div class="slots" id="slots" aria-label="拼音输入进度"></div>
+    <div class="feedback" id="feedback" aria-live="polite">键面没有字母，凭记忆打出这个词的拼音</div>
+  </section>
+
+  <section class="keyboard" id="keyboard" aria-label="无字母键盘"></section>
+  <p class="note" id="modeNote">26键：按 QWERTY 位置盲打，第二行两个带小凸点的键是 F 和 J<br>也可以直接敲实体键盘</p>
+</main>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="本关结算">
+  <div class="panel">
+    <div class="level-line" id="resultLevel">第1关 · 结算</div>
+    <div class="grade" id="gradeText">S</div>
+    <div class="grade-word" id="gradeWord">盲打大师</div>
+    <div class="grade-sub" id="gradeSub"></div>
+    <div class="result-grid">
+      <div class="result-cell"><div class="r-label">准确率</div><div class="r-value" id="rAccuracy">-</div></div>
+      <div class="result-cell"><div class="r-label">用时</div><div class="r-value" id="rTime">-</div></div>
+      <div class="result-cell"><div class="r-label">最高连击</div><div class="r-value" id="rCombo">-</div></div>
+      <div class="result-cell"><div class="r-label">得分</div><div class="r-value" id="rScore">-</div></div>
+      <div class="result-cell"><div class="r-label">答对词数</div><div class="r-value" id="rWords">-</div></div>
+      <div class="result-cell"><div class="r-label">按键 / 错按</div><div class="r-value" id="rPresses">-</div></div>
+    </div>
+    <div class="best-line" id="bestLine"></div>
+    <div class="panel-btns">
+      <button type="button" class="btn-primary" id="nextLevelBtn">下一关</button>
+      <div class="btn-row">
+        <button type="button" class="btn-ghost" id="againBtn">再来一局</button>
+        <button type="button" class="btn-ghost" id="switchModeBtn">换9键玩</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- 词库：汉字|拼音音节（空格分隔） ---------------- */
+  var POOLS = {
+    1: [
+      "时光|shi guang","火锅|huo guo","睡觉|shui jiao","朋友|peng you","快乐|kuai le",
+      "咖啡|ka fei","电脑|dian nao","手机|shou ji","学校|xue xiao","老师|lao shi",
+      "天气|tian qi","音乐|yin yue","电影|dian ying","苹果|ping guo","香蕉|xiang jiao",
+      "西瓜|xi gua","米饭|mi fan","面条|mian tiao","包子|bao zi","饺子|jiao zi",
+      "运动|yun dong","跑步|pao bu","游泳|you yong","足球|zu qiu","篮球|lan qiu",
+      "读书|du shu","写字|xie zi","画画|hua hua","唱歌|chang ge","跳舞|tiao wu",
+      "回家|hui jia","上班|shang ban","早上|zao shang","晚上|wan shang","明天|ming tian",
+      "昨天|zuo tian","今天|jin tian","太阳|tai yang","月亮|yue liang","星星|xing xing",
+      "大海|da hai","高山|gao shan","森林|sen lin","花朵|hua duo","小猫|xiao mao",
+      "小狗|xiao gou","飞机|fei ji","火车|huo che","汽车|qi che","土豆|tu dou",
+      "奶茶|nai cha","蛋糕|dan gao","礼物|li wu","梦想|meng xiang","青春|qing chun"
+    ],
+    2: [
+      "自行车|zi xing che","图书馆|tu shu guan","冰淇淋|bing qi lin","巧克力|qiao ke li",
+      "西红柿|xi hong shi","笔记本|bi ji ben","羽毛球|yu mao qiu","乒乓球|ping pang qiu",
+      "电影院|dian ying yuan","火车站|huo che zhan","飞机场|fei ji chang","便利店|bian li dian",
+      "奶茶店|nai cha dian","小笼包|xiao long bao","牛肉面|niu rou mian","番茄汤|fan qie tang",
+      "芒果汁|mang guo zhi","柠檬水|ning meng shui","好朋友|hao peng you","大学生|da xue sheng",
+      "小学生|xiao xue sheng","工程师|gong cheng shi","科学家|ke xue jia","运动员|yun dong yuan",
+      "歌唱家|ge chang jia","舞蹈家|wu dao jia","探险家|tan xian jia","发明家|fa ming jia",
+      "梦想家|meng xiang jia","篮球场|lan qiu chang","游乐园|you le yuan","动物园|dong wu yuan",
+      "植物园|zhi wu yuan","天安门|tian an men","长城下|chang cheng xia","黄河水|huang he shui"
+    ],
+    3: [
+      "一心一意|yi xin yi yi","三心二意|san xin er yi","四面八方|si mian ba fang",
+      "五颜六色|wu yan liu se","七上八下|qi shang ba xia","九牛一毛|jiu niu yi mao",
+      "十全十美|shi quan shi mei","百发百中|bai fa bai zhong","千方百计|qian fang bai ji",
+      "万众一心|wan zhong yi xin","风和日丽|feng he ri li","春暖花开|chun nuan hua kai",
+      "秋高气爽|qiu gao qi shuang","冰天雪地|bing tian xue di","山清水秀|shan qing shui xiu",
+      "鸟语花香|niao yu hua xiang","心想事成|xin xiang shi cheng","马到成功|ma dao cheng gong",
+      "一帆风顺|yi fan feng shun","龙马精神|long ma jing shen","生龙活虎|sheng long huo hu",
+      "虎头虎脑|hu tou hu nao","画龙点睛|hua long dian jing","守株待兔|shou zhu dai tu",
+      "亡羊补牢|wang yang bu lao","井底之蛙|jing di zhi wa","掩耳盗铃|yan er dao ling",
+      "自相矛盾|zi xiang mao dun","刻舟求剑|ke zhou qiu jian","对牛弹琴|dui niu tan qin",
+      "狐假虎威|hu jia hu wei","杯弓蛇影|bei gong she ying","惊弓之鸟|jing gong zhi niao",
+      "生日蛋糕|sheng ri dan gao","春夏秋冬|chun xia qiu dong"
+    ]
+  };
+  var LEVEL_NAMES = {1:"热身常用词", 2:"进阶三字词", 3:"成语挑战"};
+  var QUESTIONS = 10;
+
+  var ROWS26 = ["qwertyuiop","asdfghjkl","zxcvbnm"];
+  var GROUPS9 = [null,"abc","def","ghi","jkl","mno","pqrs","tuv","wxyz"]; /* null = 标点键 */
+  function groupOf(letter){
+    for(var i=1;i<GROUPS9.length;i++){ if(GROUPS9[i].indexOf(letter)>=0) return i; }
+    return -1;
+  }
+
+  /* ---------------- 状态 ---------------- */
+  var mode = "26";
+  var level = 1, firstRound = true;
+  var queue = [], qIndex = 0, current = null, letterIdx = 0;
+  var presses = 0, correctPresses = 0, wrongPresses = 0;
+  var combo = 0, maxCombo = 0, score = 0;
+  var solved = 0, skipped = 0, hints = 0;
+  var wordWrong = 0, wordHint = false;
+  var locked = false, finished = false, hintActive = false, hintTimer = null;
+  var usedWords = {};
+  var bestScore = 0;
+  var soundOn = true, audioCtx = null;
+
+  /* 计时：首次按键开始，页面隐藏时暂停 */
+  var timerStarted = false, elapsedBase = 0, startStamp = 0, timerInt = null;
+  function elapsedMs(){
+    return elapsedBase + (timerStarted ? (Date.now() - startStamp) : 0);
+  }
+  function fmtTime(ms){
+    var s = Math.floor(ms/1000);
+    return Math.floor(s/60) + ":" + ("0" + (s%60)).slice(-2);
+  }
+  function startTimerIfNeeded(){
+    if(timerStarted || finished) return;
+    timerStarted = true; startStamp = Date.now();
+    if(!timerInt) timerInt = setInterval(function(){ el.statTime.textContent = fmtTime(elapsedMs()); }, 250);
+  }
+  function stopTimer(){
+    if(timerStarted){ elapsedBase = elapsedMs(); timerStarted = false; }
+    if(timerInt){ clearInterval(timerInt); timerInt = null; }
+    el.statTime.textContent = fmtTime(elapsedMs());
+  }
+  /* 计时从第一次按键起一直走，不因切后台暂停，避免用时对不上 */
+
+  /* ---------------- DOM ---------------- */
+  var el = {};
+  ["keyboard","wordText","wordCard","slots","feedback","levelChip","scoreVal","progressFill",
+   "statProgress","statAccuracy","statCombo","statTime","mode26","mode9","soundBtn","restartBtn",
+   "modeNote","overlay","resultLevel","gradeText","gradeWord","gradeSub","rAccuracy","rTime",
+   "rCombo","rScore","rWords","rPresses","bestLine","nextLevelBtn","againBtn","switchModeBtn"
+  ].forEach(function(id){ el[id] = document.getElementById(id); });
+
+  function setFeedback(text, cls){
+    el.feedback.textContent = text;
+    el.feedback.className = "feedback" + (cls ? " " + cls : "");
+  }
+  function vibrate(pattern){
+    if(navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} }
+  }
+  function beep(freq, dur, type, delay){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (delay || 0);
+      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type || "sine"; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.045, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    }catch(e){}
+  }
+
+  /* ---------------- 键盘渲染 ---------------- */
+  function makeKey(opts){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "key" + (opts.cls ? " " + opts.cls : "");
+    if(opts.letter) b.dataset.letter = opts.letter;
+    if(opts.group !== undefined && opts.group !== null) b.dataset.group = opts.group;
+    if(opts.action) b.dataset.action = opts.action;
+    b.setAttribute("aria-label", opts.label || "空白键");
+    if(opts.text) b.textContent = opts.text;
+    b.addEventListener("click", function(){ onKeyTap(b); });
+    return b;
+  }
+  function renderKeyboard(){
+    el.keyboard.innerHTML = "";
+    if(mode === "26"){
+      ROWS26.forEach(function(row, r){
+        var rowEl = document.createElement("div");
+        rowEl.className = "kb-row";
+        if(r === 1){ rowEl.style.padding = "0 4.5%"; }
+        if(r === 2){
+          rowEl.appendChild(makeKey({cls:"fn", action:"hint", text:"拼音", label:"看拼音提示"}));
+        }
+        row.split("").forEach(function(ch, c){
+          rowEl.appendChild(makeKey({
+            letter: ch,
+            cls: (ch === "f" || ch === "j") ? "bump" : "",
+            label: "第" + (r+1) + "行第" + (c+1) + "个空白键"
+          }));
+        });
+        if(r === 2){
+          rowEl.appendChild(makeKey({cls:"fn", action:"skip", text:"跳过", label:"跳过本题"}));
+        }
+        el.keyboard.appendChild(rowEl);
+      });
+      el.modeNote.innerHTML = "26键：按 QWERTY 位置盲打，第二行两个带小凸点的键是 F 和 J<br>也可以直接敲实体键盘";
+    } else {
+      var grid = document.createElement("div");
+      grid.className = "kb-grid9";
+      GROUPS9.forEach(function(group, i){
+        if(group === null){
+          grid.appendChild(makeKey({cls:"punct", group:-1, text:"，。？！", label:"标点键，没有字母"}));
+        } else {
+          grid.appendChild(makeKey({group:i, label:"9键第" + (i+1) + "个空白键"}));
+        }
+      });
+      el.keyboard.appendChild(grid);
+      var fnRow = document.createElement("div");
+      fnRow.className = "fn-row";
+      fnRow.appendChild(makeKey({cls:"fn", action:"hint", text:"拼音", label:"看拼音提示"}));
+      fnRow.appendChild(makeKey({cls:"fn", action:"skip", text:"跳过", label:"跳过本题"}));
+      el.keyboard.appendChild(fnRow);
+      el.modeNote.innerHTML = "9键：和手机九宫格一样，按字母所在的键组判定<br>左上角是标点键，里面没有字母";
+    }
+  }
+  function keyElementFor(letter){
+    if(mode === "26") return el.keyboard.querySelector('[data-letter="' + letter + '"]');
+    return el.keyboard.querySelector('[data-group="' + groupOf(letter) + '"]');
+  }
+  function flashKey(keyEl, cls, ms){
+    if(!keyEl) return;
+    keyEl.classList.remove("correct","wrong","reveal");
+    void keyEl.offsetWidth;
+    keyEl.classList.add(cls);
+    setTimeout(function(){ keyEl.classList.remove(cls); }, ms);
+  }
+
+  /* ---------------- 题目 ---------------- */
+  function parseEntry(s){
+    var parts = s.split("|");
+    var syllables = parts[1].split(" ");
+    return { word: parts[0], syllables: syllables, flat: syllables.join("") };
+  }
+  function pickQuestions(lv){
+    var pool = POOLS[Math.min(lv,3)].slice();
+    var fresh = pool.filter(function(s){ return !usedWords[s]; });
+    if(fresh.length < QUESTIONS){ usedWords = {}; fresh = pool.slice(); }
+    for(var i=fresh.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var tmp = fresh[i]; fresh[i] = fresh[j]; fresh[j] = tmp;
+    }
+    var picked = fresh.slice(0, QUESTIONS);
+    if(firstRound && lv === 1){
+      var idx = picked.findIndex(function(s){ return s.indexOf("时光|") === 0; });
+      if(idx > 0){ var t = picked[0]; picked[0] = picked[idx]; picked[idx] = t; }
+      if(idx === -1){ picked[0] = "时光|shi guang"; }
+    }
+    picked.forEach(function(s){ usedWords[s] = true; });
+    return picked.map(parseEntry);
+  }
+
+  function renderSlots(){
+    el.slots.innerHTML = "";
+    var pos = 0;
+    current.syllables.forEach(function(syl){
+      var group = document.createElement("div");
+      group.className = "syllable";
+      syl.split("").forEach(function(ch){
+        var slot = document.createElement("div");
+        slot.className = "slot";
+        if(pos < letterIdx){
+          slot.classList.add("filled");
+          slot.textContent = ch;
+        } else if(pos === letterIdx){
+          slot.classList.add("current");
+          if(hintActive) slot.innerHTML = '<span class="hint-letter">' + ch + "</span>";
+        } else if(hintActive){
+          slot.innerHTML = '<span class="hint-letter">' + ch + "</span>";
+        }
+        group.appendChild(slot);
+        pos++;
+      });
+      el.slots.appendChild(group);
+    });
+  }
+
+  function updateStats(){
+    el.statProgress.textContent = Math.min(qIndex+1, QUESTIONS) + "/" + QUESTIONS;
+    el.statAccuracy.textContent = presses === 0 ? "--" : Math.round(correctPresses/presses*100) + "%";
+    el.statCombo.textContent = combo;
+    el.statCombo.classList.toggle("hot", combo >= 10);
+    el.statTime.textContent = fmtTime(elapsedMs());
+    el.scoreVal.textContent = score;
+    var frac = current ? letterIdx / current.flat.length : 0;
+    el.progressFill.style.width = Math.min(100, (qIndex + frac) / QUESTIONS * 100) + "%";
+  }
+
+  function showQuestion(){
+    current = queue[qIndex];
+    letterIdx = 0; wordWrong = 0; wordHint = false; hintActive = false;
+    el.wordCard.classList.remove("success");
+    el.wordText.textContent = current.word;
+    el.wordText.className = "word" + (current.word.length === 3 ? " len3" : current.word.length >= 4 ? " len4" : "");
+    var lvName = LEVEL_NAMES[Math.min(level,3)] + (level > 3 ? " · 加练" : "");
+    el.levelChip.textContent = "第" + level + "关 · " + lvName;
+    renderSlots();
+    updateStats();
+  }
+
+  function startRound(lv){
+    level = lv;
+    queue = pickQuestions(lv);
+    qIndex = 0; presses = 0; correctPresses = 0; wrongPresses = 0;
+    combo = 0; maxCombo = 0; score = 0; solved = 0; skipped = 0; hints = 0;
+    locked = false; finished = false;
+    stopTimer(); elapsedBase = 0; el.statTime.textContent = "0:00";
+    el.overlay.classList.remove("show");
+    showQuestion();
+    setFeedback("键面没有字母，凭记忆打出这个词的拼音", "");
+    firstRound = false;
+  }
+
+  /* ---------------- 输入判定 ---------------- */
+  function onKeyTap(keyEl){
+    if(finished || locked) return;
+    var action = keyEl.dataset.action;
+    if(action === "hint"){ useHint(); return; }
+    if(action === "skip"){ skipWord(); return; }
+    startTimerIfNeeded();
+    var expected = current.flat[letterIdx];
+    var isCorrect;
+    if(mode === "26"){
+      isCorrect = keyEl.dataset.letter === expected;
+    } else {
+      isCorrect = parseInt(keyEl.dataset.group, 10) === groupOf(expected);
+    }
+    presses++;
+    if(isCorrect) onCorrect(keyEl); else onWrong(keyEl, expected);
+  }
+
+  function onCorrect(keyEl){
+    correctPresses++;
+    combo++; if(combo > maxCombo) maxCombo = combo;
+    score += 10 + Math.floor(combo/5) * 2;
+    letterIdx++;
+    flashKey(keyEl, "correct", 260);
+    beep(620 + Math.min(combo,20) * 14, 0.09, "sine");
+    renderSlots();
+    if(letterIdx >= current.flat.length){
+      wordComplete();
+    } else {
+      if(combo > 0 && combo % 10 === 0){
+        setFeedback("连击 x" + combo + "，手感火热", "good");
+      } else if(el.feedback.classList.contains("bad")){
+        setFeedback("对了，继续", "good");
+      }
+      updateStats();
+    }
+  }
+
+  function onWrong(keyEl, expected){
+    wrongPresses++; wordWrong++;
+    combo = 0;
+    flashKey(keyEl, "wrong", 460);
+    var correctKey = keyElementFor(expected);
+    if(correctKey && correctKey !== keyEl) flashKey(correctKey, "reveal", 1350);
+    el.wordCard.classList.remove("shake");
+    void el.wordCard.offsetWidth;
+    el.wordCard.classList.add("shake");
+    vibrate(80);
+    beep(165, 0.16, "sawtooth");
+    setFeedback(
+      mode === "9" && keyEl.dataset.group === "-1"
+        ? "这个是标点键，没有字母。正确位置已亮起"
+        : "按错了，正确位置已亮起，记住它",
+      "bad"
+    );
+    updateStats();
+  }
+
+  function wordComplete(){
+    solved++;
+    var perfect = wordWrong === 0 && !wordHint;
+    score += 50 + (perfect ? 30 : 0);
+    locked = true;
+    el.wordCard.classList.add("success");
+    setFeedback(perfect ? "完美答对，+" + 80 + " 分" : "答对了，+50 分", "good");
+    beep(784, 0.12, "sine"); beep(1047, 0.18, "sine", 0.09);
+    vibrate([25, 40, 25]);
+    el.progressFill.style.width = ((qIndex+1) / QUESTIONS * 100) + "%";
+    updateStats();
+    setTimeout(function(){
+      locked = false;
+      qIndex++;
+      if(qIndex >= QUESTIONS) finishRound();
+      else { showQuestion(); setFeedback("下一题，继续盲打", "info"); }
+    }, 720);
+  }
+
+  function useHint(){
+    if(finished || locked || hintActive) return;
+    startTimerIfNeeded();
+    hints++; wordHint = true; combo = 0;
+    score = Math.max(0, score - 20);
+    hintActive = true;
+    renderSlots(); updateStats();
+    setFeedback("拼音提示中，记住马上消失（-20分）", "info");
+    beep(440, 0.1, "triangle");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function(){
+      hintActive = false;
+      if(!finished) renderSlots();
+    }, 1700);
+  }
+
+  function skipWord(){
+    if(finished || locked) return;
+    startTimerIfNeeded();
+    skipped++; combo = 0; locked = true;
+    clearTimeout(hintTimer); hintActive = false;
+    setFeedback("已跳过「" + current.word + "」，下一题", "info");
+    beep(330, 0.12, "triangle");
+    updateStats();
+    setTimeout(function(){
+      locked = false;
+      qIndex++;
+      if(qIndex >= QUESTIONS) finishRound();
+      else showQuestion();
+    }, 420);
+  }
+
+  /* ---------------- 结算 ---------------- */
+  function finishRound(){
+    finished = true;
+    stopTimer();
+    var accuracy = presses === 0 ? 0 : correctPresses / presses;
+    var accPct = Math.round(accuracy * 100);
+    var grade, gradeWord, gradeSub;
+    if(accuracy >= 0.95 && skipped === 0){ grade="S"; gradeWord="盲打大师"; gradeSub="闭着眼睛都能打，键盘位置已经刻进肌肉记忆了。"; }
+    else if(accuracy >= 0.90){ grade="A"; gradeWord="手感极佳"; gradeSub="几乎不出错，再练一关就能封神。"; }
+    else if(accuracy >= 0.80){ grade="B"; gradeWord="相当熟练"; gradeSub="大部分键位都摸得准，错的那几个多留意。"; }
+    else if(accuracy >= 0.65){ grade="C"; gradeWord="渐入佳境"; gradeSub="已经有感觉了，记住亮起过的正确位置。"; }
+    else { grade="D"; gradeWord="热身完成"; gradeSub="盲打靠的就是多摸，再来一局手感会明显变好。"; }
+
+    el.resultLevel.textContent = "第" + level + "关 · " + (mode === "26" ? "26键" : "9键") + " · 结算";
+    el.gradeText.textContent = grade;
+    el.gradeWord.textContent = gradeWord;
+    el.gradeSub.textContent = gradeSub;
+    el.rAccuracy.innerHTML = accPct + "<small>%</small>";
+    el.rTime.textContent = fmtTime(elapsedMs());
+    el.rCombo.innerHTML = maxCombo + "<small> 连</small>";
+    el.rScore.textContent = score;
+    el.rWords.innerHTML = solved + "<small> / " + QUESTIONS + " 词</small>";
+    el.rPresses.innerHTML = presses + "<small> / 错" + wrongPresses + "</small>";
+    el.switchModeBtn.textContent = mode === "26" ? "换9键玩" : "换26键玩";
+
+    var extra = [];
+    if(skipped > 0) extra.push("跳过 " + skipped + " 题");
+    if(hints > 0) extra.push("看拼音 " + hints + " 次");
+    if(score > bestScore){
+      bestScore = score;
+      extra.push("本场最高分纪录");
+    } else if(bestScore > 0){
+      extra.push("本场最高 " + bestScore + " 分");
+    }
+    el.bestLine.textContent = extra.join(" · ");
+
+    el.overlay.classList.add("show");
+    if(accuracy >= 0.8) launchConfetti();
+    beep(659, 0.14, "sine"); beep(880, 0.14, "sine", 0.12); beep(1175, 0.24, "sine", 0.24);
+    el.nextLevelBtn.focus();
+  }
+
+  function launchConfetti(){
+    var colors = ["#22d3ee","#8b5cf6","#fbbf24","#34d399","#fb7185"];
+    for(var i=0;i<42;i++){
+      var piece = document.createElement("div");
+      piece.className = "confetti";
+      piece.style.left = Math.random()*100 + "%";
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (2.2 + Math.random()*1.8) + "s";
+      piece.style.animationDelay = (Math.random()*0.7) + "s";
+      piece.style.transform = "rotate(" + Math.random()*360 + "deg)";
+      el.overlay.appendChild(piece);
+      (function(p){ setTimeout(function(){ p.remove(); }, 5200); })(piece);
+    }
+  }
+
+  /* ---------------- 模式与按钮 ---------------- */
+  function setMode(next, restart){
+    if(mode === next && !restart) return;
+    mode = next;
+    el.mode26.classList.toggle("active", mode === "26");
+    el.mode9.classList.toggle("active", mode === "9");
+    el.mode26.setAttribute("aria-pressed", mode === "26");
+    el.mode9.setAttribute("aria-pressed", mode === "9");
+    renderKeyboard();
+    if(restart){
+      startRound(level);
+    } else if(!finished){
+      setFeedback(mode === "26" ? "已切换26键，继续这道题" : "已切换9键，按键组判定，继续这道题", "info");
+    }
+  }
+  el.mode26.addEventListener("click", function(){ setMode("26", false); });
+  el.mode9.addEventListener("click", function(){ setMode("9", false); });
+  el.restartBtn.addEventListener("click", function(){ startRound(level); });
+  el.nextLevelBtn.addEventListener("click", function(){ startRound(level + 1); });
+  el.againBtn.addEventListener("click", function(){ startRound(level); });
+  el.switchModeBtn.addEventListener("click", function(){ setMode(mode === "26" ? "9" : "26", true); });
+  el.soundBtn.addEventListener("click", function(){
+    soundOn = !soundOn;
+    el.soundBtn.classList.toggle("off", !soundOn);
+    el.soundBtn.setAttribute("aria-pressed", soundOn);
+    var waves = el.soundBtn.querySelectorAll(".sound-waves");
+    waves.forEach(function(w){ w.style.display = soundOn ? "" : "none"; });
+    if(soundOn) beep(760, 0.09, "sine");
+  });
+
+  /* 实体键盘也能玩 */
+  document.addEventListener("keydown", function(e){
+    if(e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if(finished){
+      if(e.key === "Enter") startRound(level + 1);
+      return;
+    }
+    var ch = e.key.toLowerCase();
+    if(ch.length === 1 && ch >= "a" && ch <= "z"){
+      var keyEl = keyElementFor(ch);
+      if(mode === "26" && keyEl){
+        onKeyTap(keyEl);
+      } else if(mode === "9" && keyEl){
+        /* 9键模式下实体键盘按字母所在键组判定 */
+        if(locked) return;
+        startTimerIfNeeded();
+        presses++;
+        var expected = current.flat[letterIdx];
+        if(groupOf(ch) === groupOf(expected)) onCorrect(keyEl);
+        else onWrong(keyEl, expected);
+      }
+    }
+  });
+
+  /* ---------------- 启动 ---------------- */
+  renderKeyboard();
+  startRound(1);
+})();
+</script>
+</body>
+</html>
