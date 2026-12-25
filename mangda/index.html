@@ -62,6 +62,8 @@
   .stat .label{ font-size:11px; color:var(--muted); letter-spacing:.14em; }
   .stat .value{ font-size:20px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; line-height:1.15; }
   .stat .value.hot{ color:var(--amber); text-shadow:0 0 16px rgba(251,191,36,.55); }
+  .stat .value.danger{ color:var(--red); text-shadow:0 0 16px rgba(251,77,109,.6); animation:dangerPulse .5s ease-in-out infinite alternate; }
+  @keyframes dangerPulse{ from{opacity:1} to{opacity:.55} }
   .progress{ height:6px; border-radius:99px; background:rgba(255,255,255,.07); margin-top:12px; overflow:hidden; }
   .progress-fill{
     height:100%; width:0%; border-radius:99px;
@@ -93,6 +95,7 @@
     line-height:1.15; text-shadow:0 6px 34px rgba(139,92,246,.35);
   }
   .word.len3{ font-size:50px; } .word.len4{ font-size:44px; }
+  .word.wide{ letter-spacing:.05em; text-indent:.05em; line-height:1.35; }
   .slots{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px 14px; min-height:42px; margin-top:10px; }
   .syllable{ display:flex; gap:4px; }
   .slot{
@@ -106,6 +109,10 @@
   .slot.filled{ background:rgba(52,211,153,.14); border-color:rgba(52,211,153,.45); border-bottom-color:rgba(52,211,153,.7); animation:pop .22s ease; }
   @keyframes pop{ 0%{transform:scale(1.28)} 100%{transform:scale(1)} }
   .slot .hint-letter{ color:rgba(251,191,36,.85); }
+  .slots.small{ gap:7px 10px; } .slots.small .syllable{ gap:3px; }
+  .slots.small .slot{ width:20px; height:32px; font-size:16px; border-radius:7px; }
+  .slots.tiny{ gap:6px 8px; } .slots.tiny .syllable{ gap:2px; }
+  .slots.tiny .slot{ width:17px; height:29px; font-size:14px; border-radius:6px; }
   .feedback{ min-height:24px; margin-top:12px; font-size:14px; font-weight:600; color:var(--muted); }
   .feedback.good{ color:var(--green); } .feedback.bad{ color:var(--red); } .feedback.info{ color:#a5f3fc; }
 
@@ -138,6 +145,7 @@
   .key.fn{ flex:1.55 1 0; font-size:13px; font-weight:700; color:#aeb8d0; letter-spacing:.04em; white-space:nowrap; padding:0 2px; }
   .key.fn::after{ content:none; }
   .key.fn:active{ background:linear-gradient(180deg,#313b58,#1e2639); }
+  .key.fn.disabled{ color:#4a5268; }
 
   .kb-grid9{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .kb-grid9 .key{ height:clamp(68px,11dvh,84px); border-radius:18px; }
@@ -234,7 +242,7 @@
     <div class="stat"><div class="label">进度</div><div class="value" id="statProgress">1/10</div></div>
     <div class="stat"><div class="label">准确率</div><div class="value" id="statAccuracy">--</div></div>
     <div class="stat"><div class="label">连击</div><div class="value" id="statCombo">0</div></div>
-    <div class="stat"><div class="label">用时</div><div class="value" id="statTime">0:00</div></div>
+    <div class="stat"><div class="label">倒计时</div><div class="value" id="statTime">0:00</div></div>
   </section>
   <div class="progress" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
 
@@ -243,9 +251,9 @@
       <span class="chip" id="levelChip">盲打挑战 · 第1关</span>
       <span class="score">得分 <b id="scoreVal">0</b></span>
     </div>
-    <div class="word" id="wordText">时光</div>
+    <div class="word" id="wordText">冰淇淋</div>
     <div class="slots" id="slots" aria-label="拼音输入进度"></div>
-    <div class="feedback" id="feedback" aria-live="polite">键面没有字母，凭记忆打出这个词的拼音</div>
+    <div class="feedback" id="feedback" aria-live="polite">限时挑战：凭记忆打出拼音，答错扣时间</div>
   </section>
 
   <section class="keyboard" id="keyboard" aria-label="无字母键盘"></section>
@@ -284,19 +292,6 @@
   /* ---------------- 词库：汉字|拼音音节（空格分隔） ---------------- */
   var POOLS = {
     1: [
-      "时光|shi guang","火锅|huo guo","睡觉|shui jiao","朋友|peng you","快乐|kuai le",
-      "咖啡|ka fei","电脑|dian nao","手机|shou ji","学校|xue xiao","老师|lao shi",
-      "天气|tian qi","音乐|yin yue","电影|dian ying","苹果|ping guo","香蕉|xiang jiao",
-      "西瓜|xi gua","米饭|mi fan","面条|mian tiao","包子|bao zi","饺子|jiao zi",
-      "运动|yun dong","跑步|pao bu","游泳|you yong","足球|zu qiu","篮球|lan qiu",
-      "读书|du shu","写字|xie zi","画画|hua hua","唱歌|chang ge","跳舞|tiao wu",
-      "回家|hui jia","上班|shang ban","早上|zao shang","晚上|wan shang","明天|ming tian",
-      "昨天|zuo tian","今天|jin tian","太阳|tai yang","月亮|yue liang","星星|xing xing",
-      "大海|da hai","高山|gao shan","森林|sen lin","花朵|hua duo","小猫|xiao mao",
-      "小狗|xiao gou","飞机|fei ji","火车|huo che","汽车|qi che","土豆|tu dou",
-      "奶茶|nai cha","蛋糕|dan gao","礼物|li wu","梦想|meng xiang","青春|qing chun"
-    ],
-    2: [
       "自行车|zi xing che","图书馆|tu shu guan","冰淇淋|bing qi lin","巧克力|qiao ke li",
       "西红柿|xi hong shi","笔记本|bi ji ben","羽毛球|yu mao qiu","乒乓球|ping pang qiu",
       "电影院|dian ying yuan","火车站|huo che zhan","飞机场|fei ji chang","便利店|bian li dian",
@@ -305,9 +300,13 @@
       "小学生|xiao xue sheng","工程师|gong cheng shi","科学家|ke xue jia","运动员|yun dong yuan",
       "歌唱家|ge chang jia","舞蹈家|wu dao jia","探险家|tan xian jia","发明家|fa ming jia",
       "梦想家|meng xiang jia","篮球场|lan qiu chang","游乐园|you le yuan","动物园|dong wu yuan",
-      "植物园|zhi wu yuan","天安门|tian an men","长城下|chang cheng xia","黄河水|huang he shui"
+      "植物园|zhi wu yuan","天安门|tian an men","方便面|fang bian mian","洗衣机|xi yi ji",
+      "电冰箱|dian bing xiang","空调房|kong tiao fang","充电器|chong dian qi","麻辣烫|ma la tang",
+      "螺蛳粉|luo si fen","肉夹馍|rou jia mo","手抓饼|shou zhua bing","烤冷面|kao leng mian",
+      "酸辣粉|suan la fen","小龙虾|xiao long xia","大闸蟹|da zha xie","西瓜汁|xi gua zhi",
+      "椰子水|ye zi shui","矿泉水|kuang quan shui"
     ],
-    3: [
+    2: [
       "一心一意|yi xin yi yi","三心二意|san xin er yi","四面八方|si mian ba fang",
       "五颜六色|wu yan liu se","七上八下|qi shang ba xia","九牛一毛|jiu niu yi mao",
       "十全十美|shi quan shi mei","百发百中|bai fa bai zhong","千方百计|qian fang bai ji",
@@ -319,11 +318,93 @@
       "亡羊补牢|wang yang bu lao","井底之蛙|jing di zhi wa","掩耳盗铃|yan er dao ling",
       "自相矛盾|zi xiang mao dun","刻舟求剑|ke zhou qiu jian","对牛弹琴|dui niu tan qin",
       "狐假虎威|hu jia hu wei","杯弓蛇影|bei gong she ying","惊弓之鸟|jing gong zhi niao",
-      "生日蛋糕|sheng ri dan gao","春夏秋冬|chun xia qiu dong"
+      "生日蛋糕|sheng ri dan gao","春夏秋冬|chun xia qiu dong","奶茶加冰|nai cha jia bing",
+      "火锅底料|huo guo di liao","手机没电|shou ji mei dian","考试加油|kao shi jia you",
+      "早点睡觉|zao dian shui jiao","多喝热水|duo he re shui","按时吃饭|an shi chi fan",
+      "出门带伞|chu men dai san","记得关灯|ji de guan deng","作业写完|zuo ye xie wan"
+    ],
+    3: [
+      "我去吃饭了|wo qu chi fan le","今天天气真好|jin tian tian qi zhen hao",
+      "我想回家睡觉|wo xiang hui jia shui jiao","明天还要早起|ming tian hai yao zao qi",
+      "作业还没写完|zuo ye hai mei xie wan","手机快没电了|shou ji kuai mei dian le",
+      "我们一起去玩|wo men yi qi qu wan","这家奶茶真好喝|zhe jia nai cha zhen hao he",
+      "我先洗个澡去|wo xian xi ge zao qu","晚上吃什么好|wan shang chi shen me hao",
+      "今天真的好累|jin tian zhen de hao lei","外面下大雨了|wai mian xia da yu le",
+      "我想喝冰可乐|wo xiang he bing ke le","老师讲得真好|lao shi jiang de zhen hao",
+      "朋友叫我打球|peng you jiao wo da qiu","妈妈做的饭香|ma ma zuo de fan xiang",
+      "我跑了五公里|wo pao le wu gong li","这首歌真好听|zhe shou ge zhen hao ting",
+      "周末想去爬山|zhou mo xiang qu pa shan","快递到了没有|kuai di dao le mei you",
+      "我还没吃早饭|wo hai mei chi zao fan","天冷了多穿点|tian leng le duo chuan dian",
+      "记得带上钥匙|ji de dai shang yao shi","我先睡一会儿|wo xian shui yi hui er",
+      "考试快到了|kao shi kuai dao le","我想吃火锅|wo xiang chi huo guo",
+      "今晚月亮真圆|jin wan yue liang zhen yuan","他跑得特别快|ta pao de te bie kuai",
+      "这本书真好看|zhe ben shu zhen hao kan","我们明天见面|wo men ming tian jian mian",
+      "别忘了关空调|bie wang le guan kong tiao","我刚洗完衣服|wo gang xi wan yi fu",
+      "食堂今天人多|shi tang jin tian ren duo","我想去看电影|wo xiang qu kan dian ying",
+      "外面风好大啊|wai mian feng hao da a","早点睡别熬夜|zao dian shui bie ao ye"
+    ],
+    4: [
+      "今天早上我又起晚了|jin tian zao shang wo you qi wan le",
+      "我想吃火锅和烤肉|wo xiang chi huo guo he kao rou",
+      "明天考试我还没复习|ming tian kao shi wo hai mei fu xi",
+      "下课以后我们去吃饭|xia ke yi hou wo men qu chi fan",
+      "这件衣服穿着很舒服|zhe jian yi fu chuan zhe hen shu fu",
+      "我把手机忘在教室了|wo ba shou ji wang zai jiao shi le",
+      "外面的风吹得好凉快|wai mian de feng chui de hao liang kuai",
+      "妈妈说天冷要多穿点|ma ma shuo tian leng yao duo chuan dian",
+      "我每天晚上十一点睡觉|wo mei tian wan shang shi yi dian shui jiao",
+      "这家店的牛肉面真好吃|zhe jia dian de niu rou mian zhen hao chi",
+      "周末我打算去图书馆看书|zhou mo wo da suan qu tu shu guan kan shu",
+      "朋友说周六一起去爬山|peng you shuo zhou liu yi qi qu pa shan",
+      "我刚跑完步出了一身汗|wo gang pao wan bu chu le yi shen han",
+      "老师布置的作业有点多|lao shi bu zhi de zuo ye you dian duo",
+      "下雨天最适合在家睡觉|xia yu tian zui shi he zai jia shui jiao",
+      "奶茶少糖去冰谢谢你|nai cha shao tang qu bing xie xie ni",
+      "我想买一双新的跑鞋|wo xiang mai yi shuang xin de pao xie",
+      "食堂二楼的麻辣烫好吃|shi tang er lou de ma la tang hao chi",
+      "手机充了一晚上还没满|shou ji chong le yi wan shang hai mei man",
+      "今天的晚霞特别好看|jin tian de wan xia te bie hao kan",
+      "放假回家要坐一夜火车|fang jia hui jia yao zuo yi ye huo che",
+      "我把钥匙忘在宿舍里了|wo ba yao shi wang zai su she li le",
+      "冬天早上起床真的太难了|dong tian zao shang qi chuang zhen de tai nan le",
+      "这杯咖啡喝完我就不困了|zhe bei ka fei he wan wo jiu bu kun le",
+      "朋友过生日我们去吃蛋糕|peng you guo sheng ri wo men qu chi dan gao",
+      "我每天都要背五十个单词|wo mei tian dou yao bei wu shi ge dan ci",
+      "下雪的时候校园特别漂亮|xia xue de shi hou xiao yuan te bie piao liang",
+      "妈妈做的红烧肉最好吃|ma ma zuo de hong shao rou zui hao chi",
+      "我打算明天开始早起跑步|wo da suan ming tian kai shi zao qi pao bu",
+      "快递柜的取件码我忘了|kuai di gui de qu jian ma wo wang le"
+    ],
+    5: [
+      "明天早上我们一起去图书馆复习|ming tian zao shang wo men yi qi qu tu shu guan fu xi",
+      "放假我想回家吃妈妈做的红烧肉|fang jia wo xiang hui jia chi ma ma zuo de hong shao rou",
+      "这家火锅店的牛肉特别新鲜又好吃|zhe jia huo guo dian de niu rou te bie xin xian you hao chi",
+      "我每天晚上跑五公里再洗澡睡觉|wo mei tian wan shang pao wu gong li zai xi zao shui jiao",
+      "下课后我们先去食堂吃饭再回宿舍|xia ke hou wo men xian qu shi tang chi fan zai hui su she",
+      "老师说这次考试题目比上次难多了|lao shi shuo zhe ci kao shi ti mu bi shang ci nan duo le",
+      "外面下大雨我忘了带伞只能跑回去|wai mian xia da yu wo wang le dai san zhi neng pao hui qu",
+      "周末我想和朋友一起去爬山看日出|zhou mo wo xiang he peng you yi qi qu pa shan kan ri chu",
+      "手机没电了充电器又忘在教室里了|shou ji mei dian le chong dian qi you wang zai jiao shi li le",
+      "奶茶店排队人太多我等了半小时|nai cha dian pai dui ren tai duo wo deng le ban xiao shi",
+      "冬天到了妈妈让我穿厚一点别感冒|dong tian dao le ma ma rang wo chuan hou yi dian bie gan mao",
+      "我把作业写完以后就去操场打篮球|wo ba zuo ye xie wan yi hou jiu qu cao chang da lan qiu",
+      "这首歌我听了一百遍还是觉得好听|zhe shou ge wo ting le yi bai bian hai shi jue de hao ting",
+      "快递到了放在楼下柜子里记得去拿|kuai di dao le fang zai lou xia gui zi li ji de qu na",
+      "早上起床先喝一杯水再去吃早饭|zao shang qi chuang xian he yi bei shui zai qu chi zao fan",
+      "我想买一台新电脑可是钱还不够|wo xiang mai yi tai xin dian nao ke shi qian hai bu gou",
+      "图书馆里很安静大家都在认真看书|tu shu guan li hen an jing da jia dou zai ren zhen kan shu",
+      "今天食堂的菜特别好吃我吃了两碗|jin tian shi tang de cai te bie hao chi wo chi le liang wan",
+      "放假回家之前我要把宿舍打扫干净|fang jia hui jia zhi qian wo yao ba su she da sao gan jing",
+      "朋友过生日我打算送他一个大蛋糕|peng you guo sheng ri wo da suan song ta yi ge da dan gao",
+      "妈妈做的红烧肉是最好吃的|ma ma zuo de hong shao rou shi zui hao chi de",
+      "我每天早上六点起床去操场跑步|wo mei tian zao shang liu dian qi chuang qu cao chang pao bu",
+      "这部电影我看了三遍还是想再看|zhe bu dian ying wo kan le san bian hai shi xiang zai kan",
+      "下课铃响了大家都冲向食堂吃饭|xia ke ling xiang le da jia dou chong xiang shi tang chi fan"
     ]
   };
-  var LEVEL_NAMES = {1:"热身常用词", 2:"进阶三字词", 3:"成语挑战"};
-  var QUESTIONS = 10;
+  var LEVEL_NAMES = {1:"三字词热身", 2:"四字词进阶", 3:"日常短句", 4:"长句挑战", 5:"超长句决战"};
+  function questionCountFor(lv){ return lv<=2 ? 10 : lv===3 ? 8 : lv===4 ? 6 : 5; }
+  var questionCount = 10;
 
   var ROWS26 = ["qwertyuiop","asdfghjkl","zxcvbnm"];
   var GROUPS9 = [null,"abc","def","ghi","jkl","mno","pqrs","tuv","wxyz"]; /* null = 标点键 */
@@ -342,6 +423,10 @@
   var wordWrong = 0, wordHint = false;
   var locked = false, finished = false, hintActive = false, hintTimer = null;
   var usedWords = {};
+  var hintsLeft = 2, penaltyMs = 0, timeBudgetMs = 0, timedOut = false;
+  var roundSeq = 0, timeoutDeferred = false, timeBonus = 0;
+  function multiplier(){ return combo>=30 ? 4 : combo>=20 ? 3 : combo>=10 ? 2 : combo>=5 ? 1.5 : 1; }
+  function wrongPenaltySec(){ return level >= 3 ? 3 : 2; }
   var bestScore = 0;
   var soundOn = true, audioCtx = null;
 
@@ -354,15 +439,34 @@
     var s = Math.floor(ms/1000);
     return Math.floor(s/60) + ":" + ("0" + (s%60)).slice(-2);
   }
+  function remainingMs(){ return Math.max(0, timeBudgetMs - elapsedMs() - penaltyMs); }
+  function fmtRemaining(){
+    var s = Math.ceil(remainingMs()/1000);
+    return Math.floor(s/60) + ":" + ("0" + (s%60)).slice(-2);
+  }
+  function paintCountdown(){
+    el.statTime.textContent = fmtRemaining();
+    el.statTime.classList.toggle("danger", timerStarted && !finished && remainingMs() <= 10000);
+  }
+  function checkTimeout(){
+    if(finished || !timerStarted || remainingMs() > 0) return;
+    if(locked && !timeoutDeferred){
+      timeoutDeferred = true;
+      setTimeout(function(){ timeoutDeferred = false; checkTimeout(); }, 850);
+      return;
+    }
+    timedOut = true;
+    finishRound();
+  }
   function startTimerIfNeeded(){
     if(timerStarted || finished) return;
     timerStarted = true; startStamp = Date.now();
-    if(!timerInt) timerInt = setInterval(function(){ el.statTime.textContent = fmtTime(elapsedMs()); }, 250);
+    if(!timerInt) timerInt = setInterval(function(){ paintCountdown(); checkTimeout(); }, 200);
   }
   function stopTimer(){
     if(timerStarted){ elapsedBase = elapsedMs(); timerStarted = false; }
     if(timerInt){ clearInterval(timerInt); timerInt = null; }
-    el.statTime.textContent = fmtTime(elapsedMs());
+    paintCountdown();
   }
   /* 计时从第一次按键起一直走，不因切后台暂停，避免用时对不上 */
 
@@ -417,7 +521,7 @@
         rowEl.className = "kb-row";
         if(r === 1){ rowEl.style.padding = "0 4.5%"; }
         if(r === 2){
-          rowEl.appendChild(makeKey({cls:"fn", action:"hint", text:"拼音", label:"看拼音提示"}));
+          rowEl.appendChild(makeKey({cls:"fn" + (hintsLeft<=0 ? " disabled" : ""), action:"hint", text:"拼音×" + hintsLeft, label:"看拼音提示，剩余" + hintsLeft + "次"}));
         }
         row.split("").forEach(function(ch, c){
           rowEl.appendChild(makeKey({
@@ -445,7 +549,7 @@
       el.keyboard.appendChild(grid);
       var fnRow = document.createElement("div");
       fnRow.className = "fn-row";
-      fnRow.appendChild(makeKey({cls:"fn", action:"hint", text:"拼音", label:"看拼音提示"}));
+      fnRow.appendChild(makeKey({cls:"fn" + (hintsLeft<=0 ? " disabled" : ""), action:"hint", text:"拼音×" + hintsLeft, label:"看拼音提示，剩余" + hintsLeft + "次"}));
       fnRow.appendChild(makeKey({cls:"fn", action:"skip", text:"跳过", label:"跳过本题"}));
       el.keyboard.appendChild(fnRow);
       el.modeNote.innerHTML = "9键：和手机九宫格一样，按字母所在的键组判定<br>左上角是标点键，里面没有字母";
@@ -454,6 +558,13 @@
   function keyElementFor(letter){
     if(mode === "26") return el.keyboard.querySelector('[data-letter="' + letter + '"]');
     return el.keyboard.querySelector('[data-group="' + groupOf(letter) + '"]');
+  }
+  function updateHintKey(){
+    var k = el.keyboard.querySelector('[data-action="hint"]');
+    if(!k) return;
+    k.textContent = "拼音×" + hintsLeft;
+    k.classList.toggle("disabled", hintsLeft <= 0);
+    k.setAttribute("aria-label", "看拼音提示，剩余" + hintsLeft + "次");
   }
   function flashKey(keyEl, cls, ms){
     if(!keyEl) return;
@@ -470,18 +581,18 @@
     return { word: parts[0], syllables: syllables, flat: syllables.join("") };
   }
   function pickQuestions(lv){
-    var pool = POOLS[Math.min(lv,3)].slice();
+    var pool = POOLS[Math.min(lv,5)].slice();
     var fresh = pool.filter(function(s){ return !usedWords[s]; });
-    if(fresh.length < QUESTIONS){ usedWords = {}; fresh = pool.slice(); }
+    if(fresh.length < questionCount){ usedWords = {}; fresh = pool.slice(); }
     for(var i=fresh.length-1;i>0;i--){
       var j = Math.floor(Math.random()*(i+1));
       var tmp = fresh[i]; fresh[i] = fresh[j]; fresh[j] = tmp;
     }
-    var picked = fresh.slice(0, QUESTIONS);
+    var picked = fresh.slice(0, questionCount);
     if(firstRound && lv === 1){
-      var idx = picked.findIndex(function(s){ return s.indexOf("时光|") === 0; });
+      var idx = picked.findIndex(function(s){ return s.indexOf("冰淇淋|") === 0; });
       if(idx > 0){ var t = picked[0]; picked[0] = picked[idx]; picked[idx] = t; }
-      if(idx === -1){ picked[0] = "时光|shi guang"; }
+      if(idx === -1){ picked[0] = "冰淇淋|bing qi lin"; }
     }
     picked.forEach(function(s){ usedWords[s] = true; });
     return picked.map(parseEntry);
@@ -489,6 +600,7 @@
 
   function renderSlots(){
     el.slots.innerHTML = "";
+    el.slots.className = "slots" + (current.flat.length > 42 ? " tiny" : current.flat.length > 30 ? " small" : "");
     var pos = 0;
     current.syllables.forEach(function(syl){
       var group = document.createElement("div");
@@ -513,14 +625,15 @@
   }
 
   function updateStats(){
-    el.statProgress.textContent = Math.min(qIndex+1, QUESTIONS) + "/" + QUESTIONS;
+    el.statProgress.textContent = Math.min(qIndex+1, questionCount) + "/" + questionCount;
     el.statAccuracy.textContent = presses === 0 ? "--" : Math.round(correctPresses/presses*100) + "%";
-    el.statCombo.textContent = combo;
+    var mult = multiplier();
+    el.statCombo.textContent = combo + (mult > 1 ? " ×" + mult : "");
     el.statCombo.classList.toggle("hot", combo >= 10);
-    el.statTime.textContent = fmtTime(elapsedMs());
+    paintCountdown();
     el.scoreVal.textContent = score;
     var frac = current ? letterIdx / current.flat.length : 0;
-    el.progressFill.style.width = Math.min(100, (qIndex + frac) / QUESTIONS * 100) + "%";
+    el.progressFill.style.width = Math.min(100, (qIndex + frac) / questionCount * 100) + "%";
   }
 
   function showQuestion(){
@@ -528,8 +641,13 @@
     letterIdx = 0; wordWrong = 0; wordHint = false; hintActive = false;
     el.wordCard.classList.remove("success");
     el.wordText.textContent = current.word;
-    el.wordText.className = "word" + (current.word.length === 3 ? " len3" : current.word.length >= 4 ? " len4" : "");
-    var lvName = LEVEL_NAMES[Math.min(level,3)] + (level > 3 ? " · 加练" : "");
+    var wl = current.word.length;
+    el.wordText.className = "word" + (wl === 3 ? " len3" : wl === 4 ? " len4" : wl >= 7 ? " wide" : "");
+    var sizes = {3:52,4:46,5:42,6:38,7:34,8:32,9:30,10:28,11:27,12:26,13:25,14:24,15:23};
+    var fs = sizes[Math.min(Math.max(wl,3),15)] || 23;
+    if(window.innerWidth >= 700) fs = Math.round(fs * 1.18);
+    el.wordText.style.fontSize = fs + "px";
+    var lvName = LEVEL_NAMES[Math.min(level,5)] + (level > 5 ? " · 限时更紧" : "");
     el.levelChip.textContent = "第" + level + "关 · " + lvName;
     renderSlots();
     updateStats();
@@ -537,14 +655,23 @@
 
   function startRound(lv){
     level = lv;
+    roundSeq++;
+    questionCount = questionCountFor(lv);
     queue = pickQuestions(lv);
+    var totalLetters = queue.reduce(function(n,q){ return n + q.flat.length; }, 0);
+    var perLetter = [0,0.9,0.8,0.72,0.65,0.58][Math.min(lv,5)];
+    if(lv > 5) perLetter = Math.max(0.42, perLetter - (lv-5)*0.04);
+    timeBudgetMs = Math.round((totalLetters * perLetter + 8) * 1000);
+    penaltyMs = 0; timedOut = false; timeoutDeferred = false; timeBonus = 0;
+    hintsLeft = lv >= 4 ? 1 : 2;
     qIndex = 0; presses = 0; correctPresses = 0; wrongPresses = 0;
     combo = 0; maxCombo = 0; score = 0; solved = 0; skipped = 0; hints = 0;
     locked = false; finished = false;
-    stopTimer(); elapsedBase = 0; el.statTime.textContent = "0:00";
+    stopTimer(); elapsedBase = 0;
     el.overlay.classList.remove("show");
+    updateHintKey();
     showQuestion();
-    setFeedback("键面没有字母，凭记忆打出这个词的拼音", "");
+    setFeedback("限时 " + fmtRemaining() + " 打完 " + questionCount + " 题 · 答错扣" + wrongPenaltySec() + "秒 · 拼音提示 " + hintsLeft + " 次", "info");
     firstRound = false;
   }
 
@@ -569,7 +696,7 @@
   function onCorrect(keyEl){
     correctPresses++;
     combo++; if(combo > maxCombo) maxCombo = combo;
-    score += 10 + Math.floor(combo/5) * 2;
+    score += Math.round((10 + Math.floor(combo/5) * 2) * multiplier());
     letterIdx++;
     flashKey(keyEl, "correct", 260);
     beep(620 + Math.min(combo,20) * 14, 0.09, "sine");
@@ -577,8 +704,8 @@
     if(letterIdx >= current.flat.length){
       wordComplete();
     } else {
-      if(combo > 0 && combo % 10 === 0){
-        setFeedback("连击 x" + combo + "，手感火热", "good");
+      if(combo === 5 || combo === 10 || combo === 20 || combo === 30){
+        setFeedback("连击 x" + combo + "，得分倍率 ×" + multiplier(), "good");
       } else if(el.feedback.classList.contains("bad")){
         setFeedback("对了，继续", "good");
       }
@@ -589,6 +716,7 @@
   function onWrong(keyEl, expected){
     wrongPresses++; wordWrong++;
     combo = 0;
+    penaltyMs += wrongPenaltySec() * 1000;
     flashKey(keyEl, "wrong", 460);
     var correctKey = keyElementFor(expected);
     if(correctKey && correctKey !== keyEl) flashKey(correctKey, "reveal", 1350);
@@ -598,47 +726,60 @@
     vibrate(80);
     beep(165, 0.16, "sawtooth");
     setFeedback(
-      mode === "9" && keyEl.dataset.group === "-1"
-        ? "这个是标点键，没有字母。正确位置已亮起"
-        : "按错了，正确位置已亮起，记住它",
+      (mode === "9" && keyEl.dataset.group === "-1"
+        ? "标点键没有字母"
+        : "按错了，正确位置已亮起") + "，扣" + wrongPenaltySec() + "秒",
       "bad"
     );
     updateStats();
+    checkTimeout();
   }
 
   function wordComplete(){
     solved++;
     var perfect = wordWrong === 0 && !wordHint;
-    score += 50 + (perfect ? 30 : 0);
+    var bonus = Math.round((perfect ? 80 : 50) * multiplier());
+    score += bonus;
     locked = true;
     el.wordCard.classList.add("success");
-    setFeedback(perfect ? "完美答对，+" + 80 + " 分" : "答对了，+50 分", "good");
+    setFeedback((perfect ? "完美答对" : "答对了") + "，+" + bonus + " 分", "good");
     beep(784, 0.12, "sine"); beep(1047, 0.18, "sine", 0.09);
     vibrate([25, 40, 25]);
-    el.progressFill.style.width = ((qIndex+1) / QUESTIONS * 100) + "%";
+    el.progressFill.style.width = ((qIndex+1) / questionCount * 100) + "%";
     updateStats();
+    var seq = roundSeq;
     setTimeout(function(){
+      if(seq !== roundSeq || finished) return;
       locked = false;
       qIndex++;
-      if(qIndex >= QUESTIONS) finishRound();
+      if(qIndex >= questionCount) finishRound();
       else { showQuestion(); setFeedback("下一题，继续盲打", "info"); }
     }, 720);
   }
 
   function useHint(){
     if(finished || locked || hintActive) return;
+    if(hintsLeft <= 0){
+      setFeedback("拼音提示已经用完了，靠自己了", "bad");
+      beep(165, 0.14, "sawtooth");
+      return;
+    }
     startTimerIfNeeded();
-    hints++; wordHint = true; combo = 0;
-    score = Math.max(0, score - 20);
+    hints++; hintsLeft--; wordHint = true; combo = 0;
+    penaltyMs += 5000;
+    score = Math.max(0, score - 50);
+    updateHintKey();
     hintActive = true;
     renderSlots(); updateStats();
-    setFeedback("拼音提示中，记住马上消失（-20分）", "info");
+    setFeedback("拼音提示中，记住马上消失（-50分，扣5秒，剩" + hintsLeft + "次）", "info");
     beep(440, 0.1, "triangle");
     clearTimeout(hintTimer);
     hintTimer = setTimeout(function(){
       hintActive = false;
       if(!finished) renderSlots();
     }, 1700);
+    paintCountdown();
+    checkTimeout();
   }
 
   function skipWord(){
@@ -649,18 +790,29 @@
     setFeedback("已跳过「" + current.word + "」，下一题", "info");
     beep(330, 0.12, "triangle");
     updateStats();
+    var seq = roundSeq;
     setTimeout(function(){
+      if(seq !== roundSeq || finished) return;
       locked = false;
       qIndex++;
-      if(qIndex >= QUESTIONS) finishRound();
+      if(qIndex >= questionCount) finishRound();
       else showQuestion();
     }, 420);
   }
 
   /* ---------------- 结算 ---------------- */
   function finishRound(){
+    if(finished) return;
     finished = true;
+    roundSeq++;
+    locked = false;
+    clearTimeout(hintTimer); hintActive = false;
+    if(!timedOut && solved >= questionCount){
+      timeBonus = Math.floor(remainingMs()/1000) * 5;
+      score += timeBonus;
+    }
     stopTimer();
+    el.statTime.classList.remove("danger");
     var accuracy = presses === 0 ? 0 : correctPresses / presses;
     var accPct = Math.round(accuracy * 100);
     var grade, gradeWord, gradeSub;
@@ -669,20 +821,30 @@
     else if(accuracy >= 0.80){ grade="B"; gradeWord="相当熟练"; gradeSub="大部分键位都摸得准，错的那几个多留意。"; }
     else if(accuracy >= 0.65){ grade="C"; gradeWord="渐入佳境"; gradeSub="已经有感觉了，记住亮起过的正确位置。"; }
     else { grade="D"; gradeWord="热身完成"; gradeSub="盲打靠的就是多摸，再来一局手感会明显变好。"; }
+    if(solved < questionCount){
+      var order = ["S","A","B","C","D"];
+      var cap = solved >= questionCount - 1 ? 1 : solved >= Math.ceil(questionCount*0.6) ? 2 : 3;
+      if(order.indexOf(grade) < cap){
+        grade = order[cap];
+        gradeWord = {A:"手感极佳",B:"相当熟练",C:"渐入佳境"}[grade];
+      }
+    }
+    if(timedOut) gradeSub = "时间到！打完 " + solved + "/" + questionCount + " 题。" + gradeSub;
 
     el.resultLevel.textContent = "第" + level + "关 · " + (mode === "26" ? "26键" : "9键") + " · 结算";
     el.gradeText.textContent = grade;
     el.gradeWord.textContent = gradeWord;
     el.gradeSub.textContent = gradeSub;
     el.rAccuracy.innerHTML = accPct + "<small>%</small>";
-    el.rTime.textContent = fmtTime(elapsedMs());
+    el.rTime.textContent = fmtTime(timedOut ? Math.min(elapsedMs(), timeBudgetMs) : elapsedMs());
     el.rCombo.innerHTML = maxCombo + "<small> 连</small>";
     el.rScore.textContent = score;
-    el.rWords.innerHTML = solved + "<small> / " + QUESTIONS + " 词</small>";
+    el.rWords.innerHTML = solved + "<small> / " + questionCount + " 词</small>";
     el.rPresses.innerHTML = presses + "<small> / 错" + wrongPresses + "</small>";
     el.switchModeBtn.textContent = mode === "26" ? "换9键玩" : "换26键玩";
 
     var extra = [];
+    if(timeBonus > 0) extra.push("剩余时间奖励 +" + timeBonus + " 分");
     if(skipped > 0) extra.push("跳过 " + skipped + " 题");
     if(hints > 0) extra.push("看拼音 " + hints + " 次");
     if(score > bestScore){
