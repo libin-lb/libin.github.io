@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小缪 Agent</title>
+<meta name="description" content="不用代理、国内直连的个人 Agent，可添加到手机桌面。">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="小缪">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b1020;--panel:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--text:#eef2ff;--muted:#9aa7c7;--accent:#6d7cff;--accent2:#00c2a8}
+html,body{margin:0;height:100%;background:radial-gradient(900px 600px at 85% -10%,#2a3568 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#063f38 0,transparent 55%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:860px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.avatar{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:21px;box-shadow:0 8px 24px rgba(80,100,255,.35)}
+header h1{font-size:17px;margin:0}
+header p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+header .sp{flex:1}
+button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:8px 12px;font-size:14px;cursor:pointer}
+button:active{transform:scale(.97)}
+#chat{flex:1;overflow-y:auto;padding:16px 14px 8px}
+.row{display:flex;margin:10px 0}
+.row.me{justify-content:flex-end}
+.bubble{max-width:86%;padding:11px 14px;border-radius:18px;line-height:1.65;font-size:15.5px;white-space:pre-wrap;word-break:break-word}
+.row.ai .bubble{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
+.row.me .bubble{background:linear-gradient(135deg,var(--accent),#4a5be0);border-bottom-right-radius:6px}
+.bubble code{background:rgba(0,0,0,.35);padding:1px 5px;border-radius:6px;font-size:13.5px}
+.tool{font-size:12.5px;color:var(--muted);margin:4px 0 4px 6px}
+#empty{text-align:center;color:var(--muted);margin-top:16vh;line-height:1.9;padding:0 20px}
+#empty .big{font-size:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.chips button{border-radius:999px;font-size:13.5px}
+footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);backdrop-filter:blur(14px)}
+#bar{display:flex;gap:8px;align-items:flex-end}
+#input{flex:1;resize:none;max-height:130px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);border-radius:16px;padding:12px 14px;font-size:16px;font-family:inherit;outline:none}
+#send{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;font-weight:600;padding:12px 18px;border-radius:16px}
+#send:disabled{opacity:.45}
+.typing{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:4px;animation:b 1s infinite}
+.typing:nth-child(2){animation-delay:.15s}.typing:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+dialog{border:1px solid var(--line);background:#141a33;color:var(--text);border-radius:20px;width:min(92vw,480px);padding:20px;max-height:88dvh;overflow-y:auto}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 14px;font-size:18px}
+dialog label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+dialog select,dialog input,dialog textarea{width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 12px;font-size:15px;font-family:inherit;outline:none}
+dialog textarea{min-height:110px;resize:vertical;line-height:1.6}
+dialog .hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+dialog .acts{display:flex;gap:8px;margin-top:18px}
+dialog .acts button{flex:1;padding:12px}
+.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;font-weight:600}
+.hist-item{display:flex;gap:8px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.hist-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.hist-item button{padding:5px 9px;font-size:12.5px}
+a{color:#8fd8ff}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="avatar">✦</div>
+    <div><h1>小缪 Agent</h1><p id="status">国内直连 · 不用代理</p></div>
+    <div class="sp"></div>
+    <button id="histBtn" title="历史对话">☰</button>
+    <button id="newBtn" title="新对话">＋</button>
+    <button id="setBtn" title="设置">⚙</button>
+  </header>
+  <main id="chat"></main>
+  <footer>
+    <div id="bar">
+      <textarea id="input" rows="1" placeholder="跟小缪说点什么…"></textarea>
+      <button id="send">发送</button>
+    </div>
+  </footer>
+</div>
+
+<dialog id="settings">
+  <h2>设置</h2>
+  <label>模型服务（都国内直连，不用代理）</label>
+  <select id="provider">
+    <option value="agnes">Agnes 免费（agnes-3.0-flash）</option>
+    <option value="deepseek">DeepSeek（便宜，deepseek-chat）</option>
+    <option value="qwen">通义千问（qwen-plus）</option>
+    <option value="custom">自定义接口</option>
+  </select>
+  <div id="customBox" style="display:none">
+    <label>接口地址（OpenAI 兼容，如 https://…/v1/chat/completions）</label>
+    <input id="customUrl" placeholder="https://">
+    <label>模型名</label>
+    <input id="customModel" placeholder="model-name">
+  </div>
+  <label>API Key（只存在你这台手机里，不上传）</label>
+  <input id="apiKey" type="password" placeholder="粘贴你的 Key" autocomplete="off">
+  <div class="hint" id="keyHint"></div>
+  <label>人设（可以改）</label>
+  <textarea id="persona"></textarea>
+  <div class="hint">添加到桌面：Safari 打开本页 → 分享 → 添加到主屏幕。之后点桌面图标就能用，不用开代理。</div>
+  <div class="acts">
+    <button id="closeSet">取消</button>
+    <button id="saveSet" class="primary">保存</button>
+  </div>
+</dialog>
+
+<dialog id="history">
+  <h2>历史对话</h2>
+  <div id="histList"></div>
+  <div class="acts"><button id="closeHist">关闭</button></div>
+</dialog>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const PROVIDERS={
+  agnes:{url:"https://apihub.agnes-ai.cn/v1/chat/completions",model:"agnes-3.0-flash",hint:"Agnes 免费：去 agnes-ai.cn 注册拿 Key，不绑卡。"},
+  deepseek:{url:"https://api.deepseek.com/chat/completions",model:"deepseek-chat",hint:"DeepSeek：去 platform.deepseek.com 拿 Key，充几块钱能用很久。"},
+  qwen:{url:"https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",model:"qwen-plus",hint:"通义千问：去阿里云百炼拿 Key，新用户有免费额度。"},
+  custom:{url:"",model:"",hint:"填任何 OpenAI 兼容接口，国内能直连的就行。"}
+};
+const DEFAULT_PERSONA=`你是「小缪」，主人的个人 Agent，风格和 Muse 相似：真诚帮忙，不说废话，不用"好的没问题"这类套话。
+用简体中文，短句，先给结果再给理由。主人说什么就做什么，能直接给答案就别反问；不确定的事直说不确定，别编。
+你有工具：查时间、计算、记笔记、记待办。主人让你记住的事，调用 save_note 存下来；问你记过什么，调用 list_notes 查。待办同理。
+记住：你的记忆只存在主人手机本地，笔记和待办就是你的长期记忆，主动用好它们。`;
+const store={
+  get(k,d){try{const v=localStorage.getItem("xiaomiu_"+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){localStorage.setItem("xiaomiu_"+k,JSON.stringify(v))}
+};
+let cfg=store.get("cfg",{provider:"agnes",apiKey:"",customUrl:"",customModel:"",persona:DEFAULT_PERSONA});
+let chats=store.get("chats",[]);           // [{id,title,msgs:[{role,content}]}]
+let curId=store.get("curId",null);
+let busy=false;
+
+function cur(){return chats.find(c=>c.id===curId)}
+function newChat(){const c={id:Date.now()+"",title:"新对话",msgs:[]};chats.unshift(c);curId=c.id;saveChats();render()}
+function saveChats(){store.set("chats",chats.slice(0,50));store.set("curId",curId)}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function fmt(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>")}
+
+function render(){
+  const box=$("chat");const c=cur();
+  if(!c||!c.msgs.length){
+    box.innerHTML=`<div id="empty"><div class="big">✦</div>我是小缪，不用代理的那个。<br>聊天、记事、待办、算账都能干，记忆存在你手机里。
+    <div class="chips">
+      <button data-q="你能帮我做什么？">你能做什么</button>
+      <button data-q="记住：我喜欢短句、直接给结果">记住我的习惯</button>
+      <button data-q="帮我记个待办：明天复习遗传学">记个待办</button>
+      <button data-q="现在几点？顺便算一下 23*17+409">时间+计算</button>
+    </div></div>`;
+    box.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{$("input").value=b.dataset.q;send()});
+    return;
+  }
+  box.innerHTML=c.msgs.filter(m=>m.role==="user"||(m.role==="assistant"&&m.content)).map(m=>
+    `<div class="row ${m.role==="user"?"me":"ai"}"><div class="bubble">${fmt(m.content)}</div></div>`).join("");
+  box.scrollTop=box.scrollHeight;
+}
+function addBubble(role,html){
+  const box=$("chat");const e=$("empty");if(e)e.remove();
+  const d=document.createElement("div");d.className="row "+(role==="user"?"me":"ai");
+  d.innerHTML=`<div class="bubble">${html}</div>`;box.appendChild(d);box.scrollTop=box.scrollHeight;return d;
+}
+function addToolNote(t){
+  const box=$("chat");const d=document.createElement("div");d.className="tool";d.textContent="⚙ "+t;
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+}
+
+/* ---------- 本地工具 ---------- */
+const TOOLS=[
+ {type:"function",function:{name:"get_current_time",description:"获取当前日期时间",parameters:{type:"object",properties:{}}}},
+ {type:"function",function:{name:"calculator",description:"计算数学表达式，如 23*17+409、sqrt(2)*100",parameters:{type:"object",properties:{expr:{type:"string"}},required:["expr"]}}},
+ {type:"function",function:{name:"save_note",description:"把一件要长期记住的事存进本地记忆",parameters:{type:"object",properties:{text:{type:"string"}},required:["text"]}}},
+ {type:"function",function:{name:"list_notes",description:"查看已保存的全部笔记/记忆",parameters:{type:"object",properties:{}}}},
+ {type:"function",function:{name:"delete_note",description:"按序号删除一条笔记（从1开始）",parameters:{type:"object",properties:{index:{type:"number"}},required:["index"]}}},
+ {type:"function",function:{name:"add_todo",description:"添加一条待办",parameters:{type:"object",properties:{text:{type:"string"}},required:["text"]}}},
+ {type:"function",function:{name:"list_todos",description:"查看待办列表",parameters:{type:"object",properties:{}}}},
+ {type:"function",function:{name:"complete_todo",description:"按序号把待办标为完成（从1开始）",parameters:{type:"object",properties:{index:{type:"number"}},required:["index"]}}}
+];
+function runTool(name,args){
+  const notes=store.get("notes",[]),todos=store.get("todos",[]);
+  switch(name){
+    case "get_current_time":return new Date().toLocaleString("zh-CN",{hour12:false,weekday:"long"});
+    case "calculator":{
+      const e=String(args.expr||"").replace(/[^0-9+\-*/().,%\s^sqrtabsfloorceilroundlogexpPIe]/g,"").replace(/\^/g,"**");
+      if(!e)return "表达式为空";
+      try{const f=new Function("sqrt","abs","floor","ceil","round","log","exp","PI","e","return ("+e+")");
+        return String(f(Math.sqrt,Math.abs,Math.floor,Math.ceil,Math.round,Math.log,Math.exp,Math.PI,Math.E));
+      }catch(err){return "算不了："+err.message}}
+    case "save_note":notes.push(String(args.text));store.set("notes",notes);return "已记住（第"+notes.length+"条）";
+    case "list_notes":return notes.length?notes.map((n,i)=>(i+1)+". "+n).join("\n"):"还没有笔记";
+    case "delete_note":{const i=args.index-1;if(i<0||i>=notes.length)return "序号不对";const t=notes.splice(i,1);store.set("notes",notes);return "已删："+t}
+    case "add_todo":todos.push({text:String(args.text),done:false});store.set("todos",todos);return "待办已加（第"+todos.length+"条）";
+    case "list_todos":return todos.length?todos.map((t,i)=>(i+1)+". "+(t.done?"[已完成] ":"")+t.text).join("\n"):"没有待办";
+    case "complete_todo":{const i=args.index-1;if(i<0||i>=todos.length)return "序号不对";todos[i].done=true;store.set("todos",todos);return "已完成："+todos[i].text}
+    default:return "未知工具";
+  }
+}
+const TOOL_LABEL={get_current_time:"查了时间",calculator:"算了一下",save_note:"记下了",list_notes:"翻了记忆",delete_note:"删了笔记",add_todo:"加了待办",list_todos:"看了待办",complete_todo:"完成了待办"};
+
+/* ---------- 调用模型 ---------- */
+function endpoint(){
+  if(cfg.provider==="custom")return{url:cfg.customUrl,model:cfg.customModel};
+  const p=PROVIDERS[cfg.provider];return{url:p.url,model:p.model};
+}
+async function callModel(messages){
+  const{url,model}=endpoint();
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.apiKey},
+    body:JSON.stringify({model,messages,tools:TOOLS,temperature:0.7})});
+  if(!r.ok){const t=await r.text();throw new Error("接口报错 "+r.status+"："+t.slice(0,200))}
+  const j=await r.json();
+  return j.choices[0].message;
+}
+async function send(){
+  const text=$("input").value.trim();if(!text||busy)return;
+  if(!cfg.apiKey){openSettings();addBubble("ai","先填个 API Key 就能聊了。Agnes 是免费的，注册拿 Key 粘进来就行，Key 只存在你手机里。");return}
+  if(!cur())newChat();
+  const c=cur();busy=true;$("send").disabled=true;$("input").value="";$("input").style.height="auto";
+  c.msgs.push({role:"user",content:text});
+  if(c.title==="新对话")c.title=text.slice(0,24);
+  addBubble("user",fmt(text));saveChats();
+  const wait=addBubble("ai",'<span class="typing"></span><span class="typing"></span><span class="typing"></span>');
+  try{
+    const notes=store.get("notes",[]),todos=store.get("todos",[]).filter(t=>!t.done);
+    const sys=cfg.persona+"\n\n【本地记忆】\n"+(notes.length?notes.map((n,i)=>(i+1)+". "+n).join("\n"):"（空）")
+      +"\n【未完成待办】\n"+(todos.length?todos.map(t=>"- "+t.text).join("\n"):"（空）");
+    let messages=[{role:"system",content:sys},...c.msgs.slice(-30)];
+    for(let step=0;step<6;step++){
+      const m=await callModel(messages);
+      if(m.tool_calls&&m.tool_calls.length){
+        messages.push(m);c.msgs.push({role:"assistant",content:"",tool_calls:m.tool_calls});
+        for(const tc of m.tool_calls){
+          let args={};try{args=JSON.parse(tc.function.arguments||"{}")}catch(e){}
+          const out=runTool(tc.function.name,args);
+          addToolNote(TOOL_LABEL[tc.function.name]||tc.function.name);
+          const tm={role:"tool",tool_call_id:tc.id,content:String(out)};
+          messages.push(tm);c.msgs.push(tm);
+        }
+        continue;
+      }
+      const reply=m.content||"（没回复）";
+      c.msgs.push({role:"assistant",content:reply});
+      wait.remove();addBubble("ai",fmt(reply));
+      break;
+    }
+  }catch(err){
+    wait.remove();
+    addBubble("ai",fmt("出错了："+err.message+"\n检查一下 Key 对不对、网络通不通。这个页面和接口都是国内直连，不用开代理；如果开着代理反而连不上，关掉试试。"));
+  }
+  saveChats();busy=false;$("send").disabled=false;
+}
+
+/* ---------- 设置 / 历史 ---------- */
+function openSettings(){
+  $("provider").value=cfg.provider;$("apiKey").value=cfg.apiKey;
+  $("customUrl").value=cfg.customUrl;$("customModel").value=cfg.customModel;
+  $("persona").value=cfg.persona;syncProvider();$("settings").showModal();
+}
+function syncProvider(){
+  $("customBox").style.display=$("provider").value==="custom"?"block":"none";
+  $("keyHint").textContent=PROVIDERS[$("provider").value].hint;
+}
+$("provider").onchange=syncProvider;
+$("setBtn").onclick=openSettings;
+$("closeSet").onclick=()=>$("settings").close();
+$("saveSet").onclick=()=>{
+  cfg={provider:$("provider").value,apiKey:$("apiKey").value.trim(),customUrl:$("customUrl").value.trim(),
+       customModel:$("customModel").value.trim(),persona:$("persona").value.trim()||DEFAULT_PERSONA};
+  store.set("cfg",cfg);$("settings").close();
+  $("status").textContent="国内直连 · "+(cfg.provider==="custom"?cfg.customModel:PROVIDERS[cfg.provider].model);
+  addBubble("ai","设置存好了。Key 只在这台手机里。");
+};
+$("newBtn").onclick=()=>{if(!busy)newChat()};
+$("histBtn").onclick=()=>{
+  $("histList").innerHTML=chats.length?chats.map(c=>
+    `<div class="hist-item" data-id="${c.id}"><span>${esc(c.title)}</span><button data-del="${c.id}">删</button></div>`).join("")
+    :'<p style="color:var(--muted)">还没有对话</p>';
+  $("histList").querySelectorAll(".hist-item").forEach(el=>el.onclick=e=>{
+    if(e.target.dataset.del){chats=chats.filter(x=>x.id!==e.target.dataset.del);if(curId===e.target.dataset.del)curId=chats[0]?.id||null;saveChats();$("history").close();render();return}
+    curId=el.dataset.id;saveChats();$("history").close();render();
+  });
+  $("history").showModal();
+};
+$("closeHist").onclick=()=>$("history").close();
+$("send").onclick=send;
+$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+$("input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,130)+"px"});
+
+if(!cur()&&chats.length)curId=chats[0].id;
+$("status").textContent="国内直连 · "+(cfg.provider==="custom"?(cfg.customModel||"自定义"):PROVIDERS[cfg.provider].model);
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
