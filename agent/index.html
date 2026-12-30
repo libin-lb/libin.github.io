@@ -58,6 +58,12 @@ dialog .acts button{flex:1;padding:12px}
 .hist-item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .hist-item button{padding:5px 9px;font-size:12.5px}
 a{color:#8fd8ff}
+.bubble img{max-width:100%;border-radius:12px;display:block;margin:6px 0}
+.iconbtn{padding:11px 13px;border-radius:16px;font-size:18px;line-height:1}
+.iconbtn.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+#preview{display:none;align-items:center;gap:10px;padding:0 4px 10px}
+#preview img{width:52px;height:52px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+#preview span{color:var(--muted);font-size:13px;flex:1}
 </style>
 </head>
 <body>
@@ -66,16 +72,21 @@ a{color:#8fd8ff}
     <div class="avatar">✦</div>
     <div><h1>小缪 Agent</h1><p id="status">国内直连 · 不用代理</p></div>
     <div class="sp"></div>
+    <button id="voiceBtn" title="语音播报开关">🔇</button>
     <button id="histBtn" title="历史对话">☰</button>
     <button id="newBtn" title="新对话">＋</button>
     <button id="setBtn" title="设置">⚙</button>
   </header>
   <main id="chat"></main>
   <footer>
+    <div id="preview"><img id="previewImg" alt=""><span>照片已就绪，发送后我看图回答</span><button id="previewDel">去掉</button></div>
     <div id="bar">
+      <button class="iconbtn" id="photoBtn" title="拍照/发图">📷</button>
+      <button class="iconbtn" id="micBtn" title="语音输入">🎤</button>
       <textarea id="input" rows="1" placeholder="跟小缪说点什么…"></textarea>
       <button id="send">发送</button>
     </div>
+    <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none">
   </footer>
 </div>
 
@@ -123,7 +134,7 @@ const PROVIDERS={
 };
 const DEFAULT_PERSONA=`你是「小缪」，主人的个人 Agent，风格和 Muse 相似：真诚帮忙，不说废话，不用"好的没问题"这类套话。
 用简体中文，短句，先给结果再给理由。主人说什么就做什么，能直接给答案就别反问；不确定的事直说不确定，别编。
-你有工具：查时间、计算、记笔记、记待办。主人让你记住的事，调用 save_note 存下来；问你记过什么，调用 list_notes 查。待办同理。
+你有工具：查时间、计算、记笔记、记待办、生成图片、生成文件供下载、打开链接/搜索页、定位、设定时提醒、复制文本。主人让你记住的事，调用 save_note 存下来；问你记过什么，调用 list_notes 查。待办同理。主人发照片时你能看图。能用工具真做完的就做完，别只给教程。
 记住：你的记忆只存在主人手机本地，笔记和待办就是你的长期记忆，主动用好它们。`;
 const store={
   get(k,d){try{const v=localStorage.getItem("xiaomiu_"+k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -143,18 +154,18 @@ function fmt(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/`
 function render(){
   const box=$("chat");const c=cur();
   if(!c||!c.msgs.length){
-    box.innerHTML=`<div id="empty"><div class="big">✦</div>我是小缪，不用代理的那个。<br>聊天、记事、待办、算账都能干，记忆存在你手机里。
+    box.innerHTML=`<div id="empty"><div class="big">✦</div>我是小缪，不用代理的那个。<br>能聊天、说话、看照片、生图、记事、待办、生成文件。<br>点📷拍照，点🎤说话，点🔊我读给你听。
     <div class="chips">
       <button data-q="你能帮我做什么？">你能做什么</button>
+      <button data-q="画一张雪夜里的颐和园，真实照片感">给我生张图</button>
       <button data-q="记住：我喜欢短句、直接给结果">记住我的习惯</button>
-      <button data-q="帮我记个待办：明天复习遗传学">记个待办</button>
-      <button data-q="现在几点？顺便算一下 23*17+409">时间+计算</button>
+      <button data-q="1分钟后提醒我喝水">设个提醒</button>
     </div></div>`;
     box.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{$("input").value=b.dataset.q;send()});
     return;
   }
-  box.innerHTML=c.msgs.filter(m=>m.role==="user"||(m.role==="assistant"&&m.content)).map(m=>
-    `<div class="row ${m.role==="user"?"me":"ai"}"><div class="bubble">${fmt(m.content)}</div></div>`).join("");
+  box.innerHTML=c.msgs.filter(m=>m.role==="user"||(m.role==="assistant"&&(m.content||m.img))).map(m=>
+    `<div class="row ${m.role==="user"?"me":"ai"}"><div class="bubble">${m.img?`<img src="${m.img}" alt="">`:""}${fmt(m.content||"")}</div></div>`).join("");
   box.scrollTop=box.scrollHeight;
 }
 function addBubble(role,html){
@@ -176,9 +187,15 @@ const TOOLS=[
  {type:"function",function:{name:"delete_note",description:"按序号删除一条笔记（从1开始）",parameters:{type:"object",properties:{index:{type:"number"}},required:["index"]}}},
  {type:"function",function:{name:"add_todo",description:"添加一条待办",parameters:{type:"object",properties:{text:{type:"string"}},required:["text"]}}},
  {type:"function",function:{name:"list_todos",description:"查看待办列表",parameters:{type:"object",properties:{}}}},
- {type:"function",function:{name:"complete_todo",description:"按序号把待办标为完成（从1开始）",parameters:{type:"object",properties:{index:{type:"number"}},required:["index"]}}}
+ {type:"function",function:{name:"complete_todo",description:"按序号把待办标为完成（从1开始）",parameters:{type:"object",properties:{index:{type:"number"}},required:["index"]}}},
+ {type:"function",function:{name:"generate_image",description:"根据描述生成一张图片并显示在对话里（仅Agnes服务可用）",parameters:{type:"object",properties:{prompt:{type:"string"}},required:["prompt"]}}},
+ {type:"function",function:{name:"create_file",description:"生成一个文本文件供主人下载，如txt/md/csv/html",parameters:{type:"object",properties:{filename:{type:"string"},content:{type:"string"}},required:["filename","content"]}}},
+ {type:"function",function:{name:"open_link",description:"在浏览器打开一个链接，或打开搜索页查关键词",parameters:{type:"object",properties:{url:{type:"string"},query:{type:"string"}}}}},
+ {type:"function",function:{name:"get_location",description:"获取主人当前大致位置（需主人授权）",parameters:{type:"object",properties:{}}}},
+ {type:"function",function:{name:"set_reminder",description:"设定时提醒，minutes分钟后弹通知（App开着时有效）",parameters:{type:"object",properties:{minutes:{type:"number"},text:{type:"string"}},required:["minutes","text"]}}},
+ {type:"function",function:{name:"copy_text",description:"把一段文字复制到主人剪贴板",parameters:{type:"object",properties:{text:{type:"string"}},required:["text"]}}}
 ];
-function runTool(name,args){
+async function runTool(name,args){
   const notes=store.get("notes",[]),todos=store.get("todos",[]);
   switch(name){
     case "get_current_time":return new Date().toLocaleString("zh-CN",{hour12:false,weekday:"long"});
@@ -194,10 +211,44 @@ function runTool(name,args){
     case "add_todo":todos.push({text:String(args.text),done:false});store.set("todos",todos);return "待办已加（第"+todos.length+"条）";
     case "list_todos":return todos.length?todos.map((t,i)=>(i+1)+". "+(t.done?"[已完成] ":"")+t.text).join("\n"):"没有待办";
     case "complete_todo":{const i=args.index-1;if(i<0||i>=todos.length)return "序号不对";todos[i].done=true;store.set("todos",todos);return "已完成："+todos[i].text}
+    case "generate_image":{
+      if(cfg.provider!=="agnes")return "生图只在Agnes服务下可用，让主人在设置里切到Agnes";
+      const r=await fetch("https://apihub.agnes-ai.cn/v1/images/generations",{method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.apiKey},
+        body:JSON.stringify({model:"agnes-image-2.5-flash",prompt:String(args.prompt),size:"2K"})});
+      if(!r.ok)return "生图失败 "+r.status+"："+(await r.text()).slice(0,150);
+      const j=await r.json();const d=j.data&&j.data[0];
+      const src=d&&(d.url||(d.b64_json?"data:image/png;base64,"+d.b64_json:""));
+      if(!src)return "生图没返回图片";
+      const c=cur();if(c)c.msgs.push({role:"assistant",content:"图好了，长按可保存。",img:src});
+      const b=addBubble("ai",`<img src="${src}" alt="">图好了，长按可保存。`);
+      return "图片已生成并显示在对话里";}
+    case "create_file":{
+      const blob=new Blob([String(args.content)],{type:"text/plain;charset=utf-8"});
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(args.filename||"文件.txt");
+      document.body.appendChild(a);a.click();a.remove();
+      return "文件已生成并开始下载："+a.download;}
+    case "open_link":{
+      const u=args.url?String(args.url):"https://cn.bing.com/search?q="+encodeURIComponent(String(args.query||""));
+      window.open(u,"_blank");return "已打开："+u;}
+    case "get_location":
+      return await new Promise(res=>{
+        if(!navigator.geolocation)return res("这台设备不支持定位");
+        navigator.geolocation.getCurrentPosition(
+          p=>res("纬度 "+p.coords.latitude.toFixed(5)+"，经度 "+p.coords.longitude.toFixed(5)),
+          e=>res("定位失败或主人没授权："+e.message),{timeout:10000});});
+    case "set_reminder":{
+      const mins=Math.max(0.1,Number(args.minutes)||1),text=String(args.text||"提醒");
+      if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();
+      setTimeout(()=>{try{if(Notification.permission==="granted")new Notification("小缪提醒",{body:text})}catch(e){}
+        addBubble("ai","⏰ 提醒："+fmt(text));speak("提醒："+text)},mins*60000);
+      return "已设提醒："+mins+"分钟后提醒「"+text+"」（App保持打开才准时）";}
+    case "copy_text":
+      try{await navigator.clipboard.writeText(String(args.text));return "已复制到剪贴板"}catch(e){return "复制失败，让主人长按手动复制"}
     default:return "未知工具";
   }
 }
-const TOOL_LABEL={get_current_time:"查了时间",calculator:"算了一下",save_note:"记下了",list_notes:"翻了记忆",delete_note:"删了笔记",add_todo:"加了待办",list_todos:"看了待办",complete_todo:"完成了待办"};
+const TOOL_LABEL={get_current_time:"查了时间",calculator:"算了一下",save_note:"记下了",list_notes:"翻了记忆",delete_note:"删了笔记",add_todo:"加了待办",list_todos:"看了待办",complete_todo:"完成了待办",generate_image:"在生图",create_file:"生成了文件",open_link:"打开了链接",get_location:"定了一下位",set_reminder:"设了提醒",copy_text:"复制了文本"};
 
 /* ---------- 调用模型 ---------- */
 function endpoint(){
@@ -212,27 +263,40 @@ async function callModel(messages){
   const j=await r.json();
   return j.choices[0].message;
 }
+let pendingImage=null,voiceOn=store.get("voiceOn",false);
+function speak(t){
+  if(!voiceOn||!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t.replace(/[*`#]/g,"").slice(0,600));
+  u.lang="zh-CN";u.rate=1.05;speechSynthesis.speak(u);
+}
 async function send(){
-  const text=$("input").value.trim();if(!text||busy)return;
+  let text=$("input").value.trim();if((!text&&!pendingImage)||busy)return;
+  if(!text)text="看看这张照片，说说里面有什么。";
   if(!cfg.apiKey){openSettings();addBubble("ai","先填个 API Key 就能聊了。Agnes 是免费的，注册拿 Key 粘进来就行，Key 只存在你手机里。");return}
   if(!cur())newChat();
   const c=cur();busy=true;$("send").disabled=true;$("input").value="";$("input").style.height="auto";
-  c.msgs.push({role:"user",content:text});
+  const img=pendingImage;pendingImage=null;$("preview").style.display="none";
+  c.msgs.push(img?{role:"user",content:text,img}:{role:"user",content:text});
   if(c.title==="新对话")c.title=text.slice(0,24);
-  addBubble("user",fmt(text));saveChats();
+  addBubble("user",(img?`<img src="${img}" alt="">`:"")+fmt(text));saveChats();
   const wait=addBubble("ai",'<span class="typing"></span><span class="typing"></span><span class="typing"></span>');
   try{
     const notes=store.get("notes",[]),todos=store.get("todos",[]).filter(t=>!t.done);
     const sys=cfg.persona+"\n\n【本地记忆】\n"+(notes.length?notes.map((n,i)=>(i+1)+". "+n).join("\n"):"（空）")
       +"\n【未完成待办】\n"+(todos.length?todos.map(t=>"- "+t.text).join("\n"):"（空）");
-    let messages=[{role:"system",content:sys},...c.msgs.slice(-30)];
+    const hist=c.msgs.slice(-30).map((m,i,arr)=>{
+      if(m.role==="user"&&m.img&&i===arr.length-1)
+        return{role:"user",content:[{type:"text",text:m.content},{type:"image_url",image_url:{url:m.img}}]};
+      const{img,...rest}=m;return rest;});
+    let messages=[{role:"system",content:sys},...hist];
     for(let step=0;step<6;step++){
       const m=await callModel(messages);
       if(m.tool_calls&&m.tool_calls.length){
         messages.push(m);c.msgs.push({role:"assistant",content:"",tool_calls:m.tool_calls});
         for(const tc of m.tool_calls){
           let args={};try{args=JSON.parse(tc.function.arguments||"{}")}catch(e){}
-          const out=runTool(tc.function.name,args);
+          const out=await runTool(tc.function.name,args);
           addToolNote(TOOL_LABEL[tc.function.name]||tc.function.name);
           const tm={role:"tool",tool_call_id:tc.id,content:String(out)};
           messages.push(tm);c.msgs.push(tm);
@@ -241,7 +305,7 @@ async function send(){
       }
       const reply=m.content||"（没回复）";
       c.msgs.push({role:"assistant",content:reply});
-      wait.remove();addBubble("ai",fmt(reply));
+      wait.remove();addBubble("ai",fmt(reply));speak(reply);
       break;
     }
   }catch(err){
@@ -286,6 +350,47 @@ $("closeHist").onclick=()=>$("history").close();
 $("send").onclick=send;
 $("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 $("input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,130)+"px"});
+
+/* ---------- 拍照 / 语音 ---------- */
+$("photoBtn").onclick=()=>$("fileInput").click();
+$("previewDel").onclick=()=>{pendingImage=null;$("preview").style.display="none"};
+$("fileInput").onchange=e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const img=new Image();const url=URL.createObjectURL(f);
+  img.onload=()=>{
+    const scale=Math.min(1,1024/Math.max(img.width,img.height));
+    const cv=document.createElement("canvas");
+    cv.width=Math.round(img.width*scale);cv.height=Math.round(img.height*scale);
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    pendingImage=cv.toDataURL("image/jpeg",0.82);
+    $("previewImg").src=pendingImage;$("preview").style.display="flex";
+    URL.revokeObjectURL(url);
+    if(cfg.provider==="deepseek")addBubble("ai","提醒：DeepSeek 看不了图，切到 Agnes 或通义千问我才能看照片。");
+  };
+  img.src=url;
+};
+$("voiceBtn").textContent=voiceOn?"🔊":"🔇";
+$("voiceBtn").onclick=()=>{
+  voiceOn=!voiceOn;store.set("voiceOn",voiceOn);
+  $("voiceBtn").textContent=voiceOn?"🔊":"🔇";
+  if(voiceOn)speak("语音播报开了，我说话给你听。");else if("speechSynthesis" in window)speechSynthesis.cancel();
+};
+let recog=null;
+$("micBtn").onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){addBubble("ai","这台手机的浏览器不支持网页语音输入。用键盘上的听写键说话，一样能发给我。");return}
+  if(recog){recog.stop();return}
+  recog=new SR();recog.lang="zh-CN";recog.interimResults=true;
+  $("micBtn").classList.add("on");$("micBtn").textContent="⏺";
+  recog.onresult=e=>{
+    let t="";for(const r of e.results)t+=r[0].transcript;
+    $("input").value=t;
+  };
+  recog.onend=()=>{recog=null;$("micBtn").classList.remove("on");$("micBtn").textContent="🎤";if($("input").value.trim())send()};
+  recog.onerror=ev=>{recog=null;$("micBtn").classList.remove("on");$("micBtn").textContent="🎤";
+    if(ev.error!=="aborted")addBubble("ai","语音没听清（"+ev.error+"），再试一次，或用键盘听写。")};
+  recog.start();
+};
 
 if(!cur()&&chats.length)curId=chats[0].id;
 $("status").textContent="国内直连 · "+(cfg.provider==="custom"?(cfg.customModel||"自定义"):PROVIDERS[cfg.provider].model);
