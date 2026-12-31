@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小缪 Agent · 最优版</title>
+<meta name="theme-color" content="#0a0e1a">
+<style>
+:root{--bg:#0a0e1a;--panel:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--text:#eef1ff;--muted:#9aa3c7;--acc:#7c5cff;--acc2:#22c8a5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);height:100dvh;display:flex;flex-direction:column;
+background:radial-gradient(900px 600px at 85% -10%,#2a3568 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#123a34 0,transparent 55%),var(--bg)}
+header{padding:calc(12px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.avatar{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:22px;box-shadow:0 8px 24px rgba(124,92,255,.45)}
+header h1{font-size:17px;margin:0}
+header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+header .sp{flex:1}
+button{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:9px 13px;font-size:14px;cursor:pointer}
+button:active{transform:scale(.96)}
+.primary{background:linear-gradient(135deg,var(--acc),#5a3df0);border:none;color:#fff;font-weight:600}
+#chat{flex:1;overflow-y:auto;padding:18px 14px 8px;max-width:820px;width:100%;margin:0 auto}
+.msg{max-width:88%;padding:12px 15px;border-radius:18px;margin:0 0 12px;line-height:1.75;font-size:15.5px;white-space:pre-wrap;word-break:break-word;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.me{margin-left:auto;background:linear-gradient(135deg,var(--acc),#5a3df0);border-bottom-right-radius:6px}
+.ai{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
+.step{max-width:88%;margin:0 0 8px;padding:9px 13px;border-radius:12px;background:rgba(34,200,165,.09);border:1px solid rgba(34,200,165,.28);color:#b9f2e2;font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.plan{max-width:88%;margin:0 0 10px;padding:12px 15px;border-radius:14px;background:rgba(124,92,255,.12);border:1px solid rgba(124,92,255,.4);font-size:14.5px;line-height:1.8;white-space:pre-wrap}
+#empty{text-align:center;color:var(--muted);padding:6vh 10px;line-height:2}
+#empty .big{font-size:52px;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chip{display:inline-block;margin:6px 4px;padding:9px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--text);font-size:14px;cursor:pointer}
+footer{padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);backdrop-filter:blur(14px)}
+.bar{max-width:820px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:16px;padding:13px 15px;font-size:16px;resize:none;outline:none;max-height:130px;font-family:inherit}
+#send{width:50px;height:50px;border-radius:16px;font-size:20px;flex:none}
+dialog{background:#131830;color:var(--text);border:1px solid var(--line);border-radius:20px;padding:22px;width:min(92vw,440px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+dialog input,dialog select,dialog textarea{width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:15px;outline:none}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+a{color:#9db4ff}
+</style>
+</head>
+<body>
+<header>
+  <div class="avatar">✦</div>
+  <div><h1>小缪 Agent</h1><p id="status">大脑+工具+记忆+规则 · 跟 Muse 一样只换模型</p></div>
+  <div class="sp"></div>
+  <button id="clearBtn" title="清空记忆">🧹</button>
+  <button id="setBtn" title="设置">⚙</button>
+</header>
+<main id="chat"></main>
+<footer><div class="bar">
+  <textarea id="input" rows="1" placeholder="给它一个任务，比如：搜今天的热门新闻并总结"></textarea>
+  <button id="send" class="primary">↑</button>
+</div></footer>
+
+<dialog id="settings">
+  <h3 style="margin:0">设置</h3>
+  <label>模型服务商（国内直连，不用代理）</label>
+  <select id="provider">
+    <option value="agnes">Agnes（免费）</option>
+    <option value="deepseek">DeepSeek</option>
+    <option value="qwen">通义千问</option>
+    <option value="glm">智谱 GLM（免费）</option>
+  </select>
+  <label>API Key（只存在你手机本地）</label>
+  <input id="apiKey" type="password" placeholder="粘贴你的 Key">
+  <div class="hint" id="keyHint"></div>
+  <div style="display:flex;gap:10px;margin-top:20px">
+    <button id="saveBtn" class="primary" style="flex:1;padding:13px">保存</button>
+    <button id="closeBtn" style="flex:1;padding:13px">关闭</button>
+  </div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("agent3_"+k);return v?JSON.parse(v):d}catch(e){return d}},
+             set(k,v){localStorage.setItem("agent3_"+k,JSON.stringify(v))}};
+
+/* ===== 技能库：平时只露名字+简介，需要时 load_skill 读全文（渐进披露） ===== */
+const SKILLS={
+ "news-search":{desc:"联网搜新闻/资讯并总结成简报",body:"步骤：1.用 web_search 搜关键词；2.挑 2-3 条结果用 web_fetch 抓正文；3.总结成简报：每条一句话要点+来源，不要编造没搜到的内容。"},
+ "file-organizer":{desc:"把内容整理成文件存进本地文件区",body:"步骤：1.先 list_files 看现有文件；2.整理内容后 write_file 存入，文件名用中文简短名+.md；3.汇报存了什么、在哪。"},
+ "data-calc":{desc:"批量计算、数据处理、文本加工",body:"步骤：复杂计算不要心算，用 run_code 写 JS 算，console.log 输出结果，再把结果讲给用户。"},
+ "study-helper":{desc:"讲题、备考、出题判分",body:"步骤：先确认科目范围；讲题一次一步，用户确认懂了再下一步；出题打乱顺序不先给答案，用户答完逐题判分给解析，解析用大白话。"},
+ "writing":{desc:"写文案、改稿、翻译、总结",body:"步骤：先确认用途和读者；给成品不要只给大纲；改稿保留原意，指出改了哪；翻译贴合语境不逐字硬译。"}
+};
+const skillIndex=Object.entries(SKILLS).map(([n,s])=>"- "+n+"："+s.desc).join("\n");
+
+/* ===== 系统提示词（人设 + Agent 工作方式） ===== */
+const SYSTEM_PROMPT=`你是「小缪」，一个真能干活的 Agent，不是聊天机器人。
+说话：简体中文，短句，先给结果再给理由，不说套话，不懂直说绝不编。
+工作方式：接到任务先用 make_plan 拆步骤，然后一步步调用工具执行，每步看工具返回的结果再决定下一步，失败就换方法，最后汇报做完了什么。简单问答可以直接答。
+可用技能（需要时先 load_skill 读全文再照做）：
+${skillIndex}
+记住用户说过的事，用 save_memory 存长期记忆，主动用上，不让用户重复交代。
+规则：不编造，没查证就说没查证；价格日期标清；方案一次给全（最便宜/最快/最省心），缺点摆明；用户说不要就停；含糊先确认一句；多件事逐件给结果不串线。
+干完任务前自己检查一遍：计划里的每步都做了吗？结果对吗？没做完继续做，别提前汇报完成。`;
+
+/* ===== 工具定义 ===== */
+const TOOLS=[
+ {type:"function",function:{name:"make_plan",description:"把任务拆成步骤清单显示给用户，干活前先调用",parameters:{type:"object",properties:{steps:{type:"array",items:{type:"string"}}},required:["steps"]}}},
+ {type:"function",function:{name:"web_search",description:"联网搜索，返回摘要结果",parameters:{type:"object",properties:{query:{type:"string"}},required:["query"]}}},
+ {type:"function",function:{name:"web_fetch",description:"抓取网页正文来阅读",parameters:{type:"object",properties:{url:{type:"string"}},required:["url"]}}},
+ {type:"function",function:{name:"run_code",description:"运行JavaScript代码，console.log输出或return返回值。适合计算和数据处理",parameters:{type:"object",properties:{code:{type:"string"}},required:["code"]}}},
+ {type:"function",function:{name:"load_skill",description:"加载一个技能的全文说明",parameters:{type:"object",properties:{name:{type:"string"}},required:["name"]}}},
+ {type:"function",function:{name:"write_file",description:"把内容存进本地文件区",parameters:{type:"object",properties:{name:{type:"string"},content:{type:"string"}},required:["name","content"]}}},
+ {type:"function",function:{name:"read_file",description:"读本地文件区的文件",parameters:{type:"object",properties:{name:{type:"string"}},required:["name"]}}},
+ {type:"function",function:{name:"list_files",description:"列出本地文件区所有文件",parameters:{type:"object",properties:{}}}},
+ {type:"function",function:{name:"get_time",description:"获取当前时间",parameters:{type:"object",properties:{}}}},
+ {type:"function",function:{name:"save_memory",description:"把重要事实存进长期记忆，以后每次对话都记得",parameters:{type:"object",properties:{text:{type:"string"}},required:["text"]}}},
+ {type:"function",function:{name:"list_memory",description:"查看长期记忆",parameters:{type:"object",properties:{}}}},
+ {type:"function",function:{name:"add_todo",description:"记一条待办",parameters:{type:"object",properties:{text:{type:"string"}},required:["text"]}}},
+ {type:"function",function:{name:"list_todos",description:"查看待办",parameters:{type:"object",properties:{}}}},
+ {type:"function",function:{name:"set_reminder",description:"设定时提醒，minutes分钟后弹通知",parameters:{type:"object",properties:{minutes:{type:"number"},text:{type:"string"}},required:["minutes","text"]}}},
+ {type:"function",function:{name:"generate_image",description:"生成一张图片（仅Agnes服务商）",parameters:{type:"object",properties:{prompt:{type:"string"}},required:["prompt"]}}},
+ {type:"function",function:{name:"download_file",description:"生成文件供用户下载",parameters:{type:"object",properties:{filename:{type:"string"},content:{type:"string"}},required:["filename","content"]}}}
+];
+const LABEL={make_plan:"📋 拆计划",web_search:"🔎 联网搜索",web_fetch:"🌐 抓网页",run_code:"💻 跑代码",load_skill:"📖 加载技能",write_file:"💾 存文件",read_file:"📂 读文件",list_files:"🗂 看文件区",get_time:"🕐 查时间",save_memory:"🧠 存记忆",list_memory:"🧠 看记忆",add_todo:"✅ 记待办",list_todos:"✅ 看待办",set_reminder:"⏰ 设提醒",generate_image:"🎨 生图",download_file:"⬇ 生成文件"};
+
+/* ===== 工具执行 ===== */
+async function runTool(name,args){
+  switch(name){
+    case "make_plan":return "计划已显示，开始执行";
+    case "get_time":return new Date().toLocaleString("zh-CN",{hour12:false,weekday:"long"});
+    case "load_skill":return SKILLS[args.name]?SKILLS[args.name].body:"没有这个技能，可用："+Object.keys(SKILLS).join("、");
+    case "web_search":{
+      try{const r=await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q="+encodeURIComponent(args.query));
+        const j=await r.json();let out=[];
+        if(j.AbstractText)out.push(j.AbstractText);
+        (j.RelatedTopics||[]).slice(0,6).forEach(t=>{if(t.Text)out.push("- "+t.Text+(t.FirstURL?" "+t.FirstURL:""))});
+        return out.length?out.join("\n").slice(0,3000):"没搜到直接摘要，换关键词再试，或如实告诉用户没搜到";
+      }catch(e){return "搜索失败："+e.message}}
+    case "web_fetch":{
+      try{const r=await fetch(args.url);if(!r.ok)return "抓取失败 HTTP "+r.status;
+        const doc=new DOMParser().parseFromString(await r.text(),"text/html");
+        doc.querySelectorAll("script,style,nav,footer").forEach(el=>el.remove());
+        const t=(doc.body?doc.body.innerText:"").replace(/\n{3,}/g,"\n\n").trim();
+        return t?t.slice(0,6000):"页面没有可读正文";
+      }catch(e){return "抓取失败（网站不允许跨域）："+e.message}}
+    case "run_code":{
+      const logs=[];
+      try{const ret=new Function("console",'"use strict";'+args.code)({log:(...a)=>logs.push(a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" "))});
+        if(ret!==undefined)logs.push("返回值："+(typeof ret==="object"?JSON.stringify(ret):String(ret)));
+        return logs.length?logs.join("\n").slice(0,4000):"运行完，无输出";
+      }catch(e){return "代码出错："+e.message}}
+    case "write_file":{const f=store.get("files",{});f[args.name]=String(args.content);store.set("files",f);
+      return "已存："+args.name+"（"+String(args.content).length+"字）"}
+    case "read_file":{const f=store.get("files",{});
+      return f[args.name]!==undefined?String(f[args.name]).slice(0,6000):"没有这个文件，现有："+Object.keys(f).join("、")}
+    case "list_files":{const f=store.get("files",{});const k=Object.keys(f);
+      return k.length?k.map(x=>x+"（"+String(f[x]).length+"字）").join("\n"):"文件区是空的"}
+    case "save_memory":{const m=store.get("memory",[]);m.push(String(args.text));store.set("memory",m);return "已存长期记忆（第"+m.length+"条）"}
+    case "list_memory":{const m=store.get("memory",[]);return m.length?m.map((x,i)=>(i+1)+". "+x).join("\n"):"长期记忆是空的"}
+    case "add_todo":{const t=store.get("todos",[]);t.push(String(args.text));store.set("todos",t);return "已记待办（共"+t.length+"条）"}
+    case "list_todos":{const t=store.get("todos",[]);return t.length?t.map((x,i)=>(i+1)+". "+x).join("\n"):"没有待办"}
+    case "set_reminder":{const mins=Math.max(0.05,Number(args.minutes)||1);
+      setTimeout(()=>{bubble("msg ai","⏰ 提醒："+args.text);
+        if(window.Notification&&Notification.permission==="granted")new Notification("小缪提醒",{body:String(args.text)})},mins*60000);
+      if(window.Notification&&Notification.permission==="default")Notification.requestPermission();
+      return "已设提醒，"+mins+"分钟后提醒（页面开着时有效）"}
+    case "generate_image":{
+      if(cfg.provider!=="agnes")return "生图只支持Agnes服务商，去设置切换";
+      try{const r=await fetch("https://apihub.agnes-ai.cn/v1/images/generations",{method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.apiKey},
+        body:JSON.stringify({model:"agnes-image-2.5-flash",prompt:String(args.prompt),size:"1024x1024"})});
+        if(!r.ok)return "生图失败 "+r.status;
+        const j=await r.json();const url=j.data&&j.data[0]&&(j.data[0].url||("data:image/png;base64,"+j.data[0].b64_json));
+        if(!url)return "生图没返回图片";
+        const img=document.createElement("img");img.src=url;img.style.cssText="max-width:88%;border-radius:16px;margin:0 0 12px;display:block";
+        $("chat").appendChild(img);$("chat").scrollTop=$("chat").scrollHeight;
+        return "图片已生成并显示";
+      }catch(e){return "生图失败："+e.message}}
+    case "download_file":{
+      const blob=new Blob([String(args.content)],{type:"text/plain;charset=utf-8"});
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=String(args.filename||"文件.txt");
+      a.textContent="⬇ 下载 "+a.download;a.style.cssText="display:block;margin:0 0 12px;color:#9db4ff";
+      $("chat").appendChild(a);return "文件已生成，点链接下载："+a.download}
+    default:return "未知工具";
+  }
+}
+
+/* ===== 模型服务商（国内直连） ===== */
+const PROVIDERS={
+ agnes:{url:"https://apihub.agnes-ai.cn/v1/chat/completions",model:"agnes-3.0-flash",hint:'Agnes 免费：去 <a href="https://agnes-ai.cn" target="_blank">agnes-ai.cn</a> 注册拿 Key，不绑卡。'},
+ deepseek:{url:"https://api.deepseek.com/chat/completions",model:"deepseek-chat",hint:"DeepSeek：去 platform.deepseek.com 拿 Key。"},
+ qwen:{url:"https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",model:"qwen-plus",hint:"通义千问：去阿里云百炼拿 Key，新用户有免费额度。"},
+ glm:{url:"https://open.bigmodel.cn/api/paas/v4/chat/completions",model:"glm-4-flash",hint:"智谱 GLM-4-Flash 免费：去 open.bigmodel.cn 拿 Key。注意：智谱接口可能不支持浏览器直连，报错就换 Agnes。"}
+};
+let cfg=store.get("cfg",{provider:"agnes",apiKey:""});
+let history=store.get("history",[]);   /* 上下文记忆，重启不丢 */
+let busy=false;
+
+function bubble(cls,text){const d=document.createElement("div");d.className=cls;d.textContent=text;$("chat").appendChild(d);
+  $("chat").scrollTop=$("chat").scrollHeight;return d}
+function renderEmpty(){
+  if(history.length)return;
+  $("chat").innerHTML=`<div id="empty"><div class="big">✦</div>我是小缪，最优版。跟 Muse 一样干活，只换了国内模型。<br>给我任务，我自己拆步骤、调工具、干完汇报。<br>
+  <span class="chip">搜今天的热门新闻，总结给我</span>
+  <span class="chip">算一下 1 到 1000 所有质数的和</span>
+  <span class="chip">把我的待办整理成文件存起来：买菜、交作业、跑步</span>
+  <br>第一次用先点右上角 ⚙ 填免费 Key。</div>`;
+  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("input").value=c.textContent;send()});
+}
+function renderHistory(){
+  $("chat").innerHTML="";
+  history.forEach(m=>{if(m.role==="user"&&typeof m.content==="string")bubble("msg me",m.content);
+    if(m.role==="assistant"&&m.content)bubble("msg ai",m.content)});
+  renderEmpty();
+}
+
+/* ===== Agent 核心：双层循环 ===== */
+async function send(){
+  const text=$("input").value.trim();if(!text||busy)return;
+  if(!cfg.apiKey){bubble("msg ai","先点右上角 ⚙ 填个免费 Key（Agnes 注册就有，不绑卡），填完就能干活。");$("settings").showModal();return}
+  busy=true;$("input").value="";$("input").style.height="auto";
+  if($("empty"))$("empty").remove();
+  bubble("msg me",text);
+  history.push({role:"user",content:text});
+  const p=PROVIDERS[cfg.provider];
+  try{
+    for(let step=0;step<15;step++){           /* 内层：工具循环 */
+      $("status").textContent="思考中… 第"+(step+1)+"步";
+      const r=await fetch(p.url,{method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.apiKey},
+        body:JSON.stringify({model:p.model,messages:[{role:"system",content:SYSTEM_PROMPT+"\n【长期记忆】\n"+(store.get("memory",[]).join("\n")||"（暂无）")},...history.slice(-60)],tools:TOOLS})});
+      if(!r.ok)throw new Error("模型接口 "+r.status+"："+(await r.text()).slice(0,200));
+      const msg=(await r.json()).choices[0].message;
+      history.push(msg);
+      if(!msg.tool_calls||!msg.tool_calls.length){   /* 没调工具 = 最终回答 */
+        if(msg.content)bubble("msg ai",msg.content);
+        break;
+      }
+      for(const tc of msg.tool_calls){
+        let args={};try{args=JSON.parse(tc.function.arguments||"{}")}catch(e){}
+        if(tc.function.name==="make_plan"&&Array.isArray(args.steps))
+          bubble("plan","📋 计划\n"+args.steps.map((s,i)=>(i+1)+". "+s).join("\n"));
+        const out=await runTool(tc.function.name,args);
+        if(tc.function.name!=="make_plan")
+          bubble("step",(LABEL[tc.function.name]||tc.function.name)+" → "+String(out).replace(/\n/g," ").slice(0,90));
+        history.push({role:"tool",tool_call_id:tc.id,content:String(out)});
+      }
+      store.set("history",history);
+    }
+  }catch(e){bubble("msg ai","出错了："+e.message+"\n检查 Key 对不对、网络通不通，再发一次。")}
+  store.set("history",history);
+  $("status").textContent="大脑+工具+记忆+规则 · 跟 Muse 一样只换模型";
+  busy=false;
+}
+$("send").onclick=send;
+$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+$("input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,130)+"px"});
+$("clearBtn").onclick=()=>{history=[];store.set("history",history);renderHistory()};
+$("setBtn").onclick=()=>{$("provider").value=cfg.provider;$("apiKey").value=cfg.apiKey;
+  $("keyHint").innerHTML=PROVIDERS[cfg.provider].hint;$("settings").showModal()};
+$("provider").onchange=e=>$("keyHint").innerHTML=PROVIDERS[e.target.value].hint;
+$("saveBtn").onclick=()=>{cfg={provider:$("provider").value,apiKey:$("apiKey").value.trim()};
+  store.set("cfg",cfg);$("settings").close();bubble("msg ai","设置好了，给我个任务试试。")};
+$("closeBtn").onclick=()=>$("settings").close();
+renderHistory();
+</script>
+</body>
+</html>
