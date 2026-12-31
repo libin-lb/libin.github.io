@@ -1,48 +1,107 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>想用一场烟花，约你跨两次年</title><meta name="description" content="今晚零点，你在那头，我在这头。"><style>
-*{margin:0;box-sizing:border-box}html,body{height:100%;overflow:hidden;background:#030612;color:#fff;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>一起跨年 · 鲸过零点</title><meta name="description" content="想用一场烟花，约你跨两次年。今晚零点。"><style>
+*{margin:0;box-sizing:border-box}html,body{height:100%;overflow:hidden;background:#02071d;color:#fff;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 #sky{position:fixed;inset:0;width:100%;height:100%}
-.moon{position:fixed;top:7%;right:10%;width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe8,#ffe9a8 55%,#f5c86b);box-shadow:0 0 60px 22px rgba(255,220,140,.35)}
-.city{position:fixed;left:0;right:0;bottom:0;height:24vh;background:linear-gradient(transparent,#02040d 35%);clip-path:polygon(0 62%,4% 62%,4% 45%,8% 45%,8% 68%,13% 68%,13% 34%,17% 34%,17% 58%,22% 58%,22% 42%,27% 42%,27% 70%,33% 70%,33% 28%,37% 28%,37% 55%,43% 55%,43% 38%,48% 38%,48% 66%,54% 66%,54% 32%,59% 32%,59% 57%,65% 57%,65% 44%,70% 44%,70% 69%,76% 69%,76% 36%,81% 36%,81% 60%,87% 60%,87% 47%,92% 47%,92% 65%,100% 65%,100% 100%,0 100%);opacity:.92}
-.wrap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none}
-.kicker{letter-spacing:.55em;text-indent:.55em;font-size:13px;color:#ffd98a;opacity:0;animation:up 1.2s .3s forwards}
-h1{margin-top:22px;font-size:clamp(34px,9vw,76px);line-height:1.28;font-weight:800;text-shadow:0 0 34px rgba(255,190,90,.45)}
-h1 span{display:block;opacity:0;transform:translateY(26px);animation:up 1.2s forwards}h1 span:nth-child(1){animation-delay:.7s}h1 span:nth-child(2){animation-delay:1.25s;background:linear-gradient(90deg,#fff,#ffd98a,#ff9ecf,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{margin-top:24px;font-size:clamp(15px,4vw,20px);line-height:1.9;color:#e8ecff;opacity:0;animation:up 1.2s 1.9s forwards}
-#count{margin-top:26px;display:flex;gap:10px;opacity:0;animation:up 1.2s 2.4s forwards}
-#count div{min-width:66px;padding:12px 8px;border:1px solid rgba(255,255,255,.25);border-radius:16px;background:rgba(255,255,255,.08);backdrop-filter:blur(12px)}
-#count b{display:block;font-size:28px;font-variant-numeric:tabular-nums}#count i{font-style:normal;font-size:11px;color:#cbd5ff;letter-spacing:.2em}
-.tip{position:fixed;bottom:calc(26px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;color:#aeb9e8;animation:pulse 2s infinite}
-button{pointer-events:auto;margin-top:28px;border:0;border-radius:999px;padding:13px 30px;font-size:16px;font-weight:700;color:#201203;background:linear-gradient(90deg,#ffe29a,#ffb86b);box-shadow:0 10px 34px rgba(255,180,80,.4);opacity:0;animation:up 1.2s 2.9s forwards}
-@keyframes up{to{opacity:1;transform:none}}@keyframes pulse{50%{opacity:.35}}
-</style></head><body>
-<canvas id="sky"></canvas><div class="moon"></div><div class="city"></div>
-<main class="wrap"><div class="kicker">今 晚 零 点</div>
-<h1><span>想用一场烟花</span><span>约你跨两次年</span></h1>
-<p class="sub">你在那头，我在这头<br>零点钟声响起时，愿你新年胜旧年 🎆</p>
-<div id="count"><div><b id="h">00</b><i>时</i></div><div><b id="m">00</b><i>分</i></div><div><b id="s">00</b><i>秒</i></div></div>
-<button id="share">分享给想约的人</button></main>
-<div class="tip">点任意处，放一朵烟花</div>
+.ui{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;z-index:5}
+button{border:1px solid rgba(255,217,138,.55);background:rgba(5,12,38,.55);color:#ffe2a0;backdrop-filter:blur(10px);border-radius:999px;padding:10px 18px;font-size:14px}
+.tip{position:fixed;top:calc(16px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:12px;letter-spacing:.35em;text-indent:.35em;color:rgba(210,225,255,.75);z-index:5}
+</style></head><body><canvas id="sky"></canvas>
+<div class="tip">点 屏 幕 放 烟 花</div>
+<div class="ui"><button id="edit">✎ 改名字</button><button id="share">分享给 TA</button></div>
 <script>
-const c=document.getElementById('sky'),x=c.getContext('2d');let W,H,parts=[],rockets=[],stars=[];
-function rs(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;stars=Array.from({length:170},()=>({x:Math.random()*W,y:Math.random()*H*.75,r:Math.random()*1.4+.3,p:Math.random()*6.28}))}
-addEventListener('resize',rs);rs();
-const cols=['#ffd166','#ff6b9d','#c77dff','#4cc9f0','#80ffdb','#fff3b0','#ff9770'];
-function launch(tx,ty){rockets.push({x:tx??Math.random()*W,y:H,ty:ty??H*(.12+Math.random()*.35),vy:-(H*.011+Math.random()*H*.004),col:cols[Math.random()*cols.length|0]})}
-function boom(r){const n=90+Math.random()*70|0,heart=Math.random()<.22;for(let i=0;i<n;i++){let a=i/n*6.283,sp=(2+Math.random()*4.2)*devicePixelRatio,vx,vy;
-if(heart){const t=a;vx=16*Math.pow(Math.sin(t),3)*devicePixelRatio*.16;vy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*devicePixelRatio*.16}
-else{vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
-parts.push({x:r.x,y:r.ty,vx,vy,life:1,decay:.006+Math.random()*.008,col:Math.random()<.25?'#ffffff':r.col,r:(1.4+Math.random()*2)*devicePixelRatio})}}
-function frame(t){x.fillStyle='rgba(3,6,18,.20)';x.fillRect(0,0,W,H);
-for(const s of stars){x.globalAlpha=.35+.55*Math.abs(Math.sin(t/900+s.p));x.fillStyle='#fff';x.beginPath();x.arc(s.x,s.y,s.r*devicePixelRatio,0,6.29);x.fill()}x.globalAlpha=1;
-rockets=rockets.filter(r=>{r.y+=r.vy;x.fillStyle=r.col;x.beginPath();x.arc(r.x,r.y,2.4*devicePixelRatio,0,6.29);x.fill();if(r.y<=r.ty){boom(r);return false}return true});
-parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.035*devicePixelRatio;p.vx*=.985;p.vy*=.99;p.life-=p.decay;x.globalAlpha=Math.max(p.life,0);x.fillStyle=p.col;x.shadowColor=p.col;x.shadowBlur=12*devicePixelRatio;x.beginPath();x.arc(p.x,p.y,p.r,0,6.29);x.fill();return p.life>0});
+const q=new URLSearchParams(location.search);
+let TO=q.get('to')||'',FROM=q.get('from')||'';
+const c=document.getElementById('sky'),x=c.getContext('2d');let W,H,D;
+function rs(){D=Math.min(devicePixelRatio||1,2);W=c.width=innerWidth*D;H=c.height=innerHeight*D}addEventListener('resize',rs);rs();
+const stars=Array.from({length:260},()=>({x:Math.random(),y:Math.random()*.85,r:Math.random()*1.5+.3,p:Math.random()*6.28}));
+const cols=['#ffd166','#fff3b0','#7df9ff','#c0c8ff','#ff9ecf','#ffffff'];
+let parts=[],rockets=[];
+function launch(tx,ty){rockets.push({x:tx??Math.random()*W,y:H,ty:ty??H*(.1+Math.random()*.35),vy:-(H*.012+Math.random()*H*.004),col:cols[Math.random()*cols.length|0]})}
+function boom(r){const n=100+Math.random()*80|0;for(let i=0;i<n;i++){const a=i/n*6.283,sp=(1.8+Math.random()*4.4)*D;
+parts.push({x:r.x,y:r.ty,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,dec:.006+Math.random()*.008,col:Math.random()<.3?'#fff':r.col,r:(1.3+Math.random()*2)*D})}}
+setInterval(()=>{if(Math.random()<.8)launch()},1300);
+addEventListener('pointerdown',e=>{if(e.target.tagName!=='BUTTON')launch(e.clientX*D,e.clientY*D)});
+function text(s,y,size,col='#fff',alpha=1,weight=800,ls=0){x.save();x.globalAlpha=alpha;x.fillStyle=col;x.font=`${weight} ${size*D}px "PingFang SC","Microsoft YaHei",sans-serif`;x.textAlign='center';x.shadowColor=col;x.shadowBlur=22*D;
+try{x.letterSpacing=(ls*D)+'px'}catch(e){}x.fillText(s,W/2,y*D);x.restore()}
+const clamp=v=>Math.max(0,Math.min(1,v)), fade=(t,a,b)=>clamp((t-a)/.8)*clamp((b-t)/.8);
+function heartPt(t,s){return[16*Math.pow(Math.sin(t),3)*s,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*s]}
+function sceneHeart(t,now){const a=fade(t,0,6);if(!a)return;const s=Math.min(W,H)/620*D,cx=W/2,cy=H*.42,prog=clamp(t/3.2);
+for(let i=0;i<220;i++){const th=i/220*6.283;if(i/220>prog)break;const[hx,hy]=heartPt(th,s*(13+Math.sin(now/500+i)*.35));
+x.save();x.globalAlpha=a*(.55+.45*Math.sin(now/300+i*1.7));x.fillStyle=i%3?'#ffd166':'#7df9ff';x.shadowColor=x.fillStyle;x.shadowBlur=14*D;
+x.font=`${(10+((i*7)%9))*D}px monospace`;x.fillText('01✦'[i%3],cx+hx,cy+hy);x.restore()}
+text('想用一场烟花',innerHeight*.68,Math.min(38,innerWidth*.095),'#ffffff',a);
+text('约你跨两次年',innerHeight*.68+52,Math.min(38,innerWidth*.095),'#ffd98a',a)}
+function lantern(lx,ly,s,now){x.save();x.strokeStyle='rgba(255,210,130,.7)';x.beginPath();x.moveTo(lx,ly-70*D);x.lineTo(lx,ly-22*s*D);x.stroke();
+const g=x.createRadialGradient(lx,ly,2,lx,ly,34*s*D);g.addColorStop(0,'#fff2c0');g.addColorStop(.55,'#ffb347');g.addColorStop(1,'rgba(255,90,40,.15)');
+x.fillStyle=g;x.shadowColor='#ffb347';x.shadowBlur=34*D;x.beginPath();x.ellipse(lx,ly,24*s*D,30*s*D,0,0,6.29);x.fill();
+x.fillStyle='#c0392b';x.font=`700 ${20*s*D}px serif`;x.textAlign='center';x.fillText('福',lx,ly+7*s*D);x.restore()}
+function fish(fx,fy,s,now,flip){x.save();x.translate(fx,fy+Math.sin(now/600+fx)*8*D);x.scale(flip*s*D,s*D);
+const g=x.createLinearGradient(-40,0,40,0);g.addColorStop(0,'#ff7b54');g.addColorStop(1,'#ffd166');x.fillStyle=g;x.shadowColor='#ff9a3d';x.shadowBlur=22;
+x.beginPath();x.ellipse(0,0,38,17,0,0,6.29);x.fill();
+x.beginPath();x.moveTo(-34,0);x.quadraticCurveTo(-62,-26+Math.sin(now/240)*7,-58,0);x.quadraticCurveTo(-62,26+Math.cos(now/240)*7,-34,0);x.fill();
+x.beginPath();x.moveTo(-2,-14);x.quadraticCurveTo(8,-34,24,-14);x.fill();
+x.fillStyle='#201203';x.beginPath();x.arc(24,-4,3.4,0,6.29);x.fill();x.restore()}
+function sceneCity(t,now){const a=fade(t,5.4,11.4);if(!a)return;x.save();x.globalAlpha=a;
+// moon
+const mx=W*.78,my=H*.18,mr=Math.min(W,H)*.085;const mg=x.createRadialGradient(mx,my,4,mx,my,mr*2.6);mg.addColorStop(0,'rgba(255,244,200,.95)');mg.addColorStop(.38,'rgba(255,225,150,.85)');mg.addColorStop(1,'rgba(255,220,140,0)');
+x.fillStyle=mg;x.beginPath();x.arc(mx,my,mr*2.6,0,6.29);x.fill();
+// ancient rooftops
+x.fillStyle='#07102e';const base=H*.96;
+for(let i=0;i<7;i++){const bw=W/6.2,bx=i*bw-W*.04,bh=H*(.13+((i*37)%10)/55);
+x.fillRect(bx,base-bh,bw*.82,bh);
+x.beginPath();x.moveTo(bx-bw*.08,base-bh);x.quadraticCurveTo(bx+bw*.41,base-bh-H*.075,bx+bw*.9,base-bh);x.quadraticCurveTo(bx+bw*.41,base-bh-H*.018,bx-bw*.08,base-bh);x.fill();
+x.fillStyle='rgba(255,205,110,.9)';for(let wy=0;wy<3;wy++)for(let wx=0;wx<3;wx++)if((i+wy+wx)%2)x.fillRect(bx+12*D+wx*bw*.22,base-bh+22*D+wy*30*D,9*D,12*D);x.fillStyle='#07102e'}
+for(let i=0;i<5;i++)lantern(W*(.12+i*.19),H*(.30+((i*29)%7)/100),.85+((i*13)%4)/10,now);
+const p=clamp((t-5.4)/5.4);fish(W*(1.08-p*1.25),H*.46,1.15,now,-1);fish(W*(-.08+p*1.2),H*.60,.8,now,1);
+x.restore();text('今晚零点',innerHeight*.20,Math.min(34,innerWidth*.085),'#ffe2a0',a,800,8);
+text('你在那头 · 我在这头',innerHeight*.20+48,Math.min(19,innerWidth*.048),'#e8ecff',a,500,2)}
+function scene2027(t,now){const a=fade(t,10.8,17);if(!a)return;
+if(Math.random()<.09)launch();
+text('2027',innerHeight*.44,Math.min(110,innerWidth*.27),'#ffd98a',a,900,4);
+text('新 年 快 乐',innerHeight*.44+72,Math.min(30,innerWidth*.075),'#ffffff',a,800,6);
+text('愿新年，胜旧年',innerHeight*.44+118,Math.min(18,innerWidth*.045),'#cfe0ff',a,500,3)}
+function whale(wx,wy,s,now){x.save();x.translate(wx,wy+Math.sin(now/900)*12*D);x.scale(s*D,s*D);
+const g=x.createLinearGradient(0,-60,0,70);g.addColorStop(0,'#9fd8ff');g.addColorStop(.55,'#3a6fd8');g.addColorStop(1,'#162a6b');
+x.fillStyle=g;x.shadowColor='#7df9ff';x.shadowBlur=36;
+x.beginPath();x.moveTo(-150,8);x.quadraticCurveTo(-95,-58,10,-62);x.quadraticCurveTo(105,-60,148,-8);x.quadraticCurveTo(158,18,118,34);
+x.quadraticCurveTo(30,66,-70,48);x.quadraticCurveTo(-128,36,-150,8);x.fill();
+// tail
+x.beginPath();x.moveTo(-142,4);x.quadraticCurveTo(-196,-38+Math.sin(now/420)*10,-208,-6);x.quadraticCurveTo(-186,4,-208,34+Math.cos(now/420)*8);x.quadraticCurveTo(-176,30,-140,22);x.fill();
+// fin + belly lines
+x.beginPath();x.moveTo(28,42);x.quadraticCurveTo(4,86,-34,84);x.quadraticCurveTo(2,58,28,42);x.fill();
+x.strokeStyle='rgba(220,245,255,.55)';x.lineWidth=2;for(let i=0;i<4;i++){x.beginPath();x.arc(96,8,34+i*11,.35,1.65);x.stroke()}
+x.fillStyle='#eaf7ff';x.beginPath();x.arc(112,-8,4.5,0,6.29);x.fill();
+// spout sparkles
+for(let i=0;i<16;i++){x.globalAlpha=.4+.6*Math.abs(Math.sin(now/260+i));x.fillStyle='#bff3ff';x.beginPath();x.arc(72+Math.sin(i*2.4+now/500)*24,-72-((now/14+i*17)%58),2.2,0,6.29);x.fill()}
+x.restore()}
+function sceneWhale(t,now){const a=fade(t,16.4,23.4);if(!a)return;x.save();x.globalAlpha=a;
+const p=clamp((t-16.4)/6.6),wx=W*(-.28+p*1.56),wy=H*.42;
+for(let i=0;i<70;i++){const px=wx-i*7*D,py=wy+Math.sin(now/700-i*.32)*16*D+((i*23)%40-20)*D;
+x.globalAlpha=a*(1-i/70)*.9;x.fillStyle=i%3?'#ffd166':'#7df9ff';x.shadowColor=x.fillStyle;x.shadowBlur=12*D;
+x.beginPath();x.arc(px,py,(2.4-i/40)*D,0,6.29);x.fill()}
+x.globalAlpha=a;whale(wx,wy,Math.min(1.25,innerWidth/430),now);x.restore();
+text('鲸 过 零 点',innerHeight*.68,Math.min(36,innerWidth*.09),'#bff3ff',a,800,6);
+text('山海皆可平，岁月皆可期',innerHeight*.68+50,Math.min(17,innerWidth*.043),'#e8ecff',a,500,2)}
+function sceneEnd(t,now){const a=clamp((t-22.8)/1.2);if(!a)return;
+if(Math.random()<.05)launch();
+text('✦ 约 定 ✦',innerHeight*.34,Math.min(20,innerWidth*.05),'#ffd98a',a,700,6);
+text(TO?TO+'，一起跨年':'一起跨年',innerHeight*.34+66,Math.min(44,innerWidth*.11),'#ffd98a',a,900,2);
+text('鲸过零点，不见不散',innerHeight*.34+122,Math.min(22,innerWidth*.056),'#ffffff',a,600,3);
+if(FROM)text('— '+FROM,innerHeight*.34+172,Math.min(17,innerWidth*.043),'#cfe0ff',a,500,2);
+const nowd=new Date(),end=new Date(nowd);end.setHours(24,0,0,0);let d=Math.max(0,(end-nowd)/1000|0);
+const pad=n=>String(n).padStart(2,'0');
+text(`距零点 ${pad(d/3600|0)}:${pad(d/60%60|0)}:${pad(d%60)}`,innerHeight*.78,Math.min(18,innerWidth*.046),'#ffe2a0',a*.95,600,2)}
+const T0=performance.now();
+function frame(now){const el=(now-T0)/1000,t=el%30;
+const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#02071d');g.addColorStop(.55,'#071638');g.addColorStop(1,'#0b2150');
+x.fillStyle=g;x.fillRect(0,0,W,H);
+for(const s of stars){x.globalAlpha=.3+.65*Math.abs(Math.sin(now/900+s.p));x.fillStyle='#fff';x.beginPath();x.arc(s.x*W,s.y*H,s.r*D,0,6.29);x.fill()}x.globalAlpha=1;
+sceneHeart(t,now);sceneCity(t,now);scene2027(t,now);sceneWhale(t,now);sceneEnd(t,now);
+rockets=rockets.filter(r=>{r.y+=r.vy;x.fillStyle=r.col;x.shadowColor=r.col;x.shadowBlur=14*D;x.beginPath();x.arc(r.x,r.y,2.4*D,0,6.29);x.fill();if(r.y<=r.ty){boom(r);return false}return true});
+parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.032*D;p.vx*=.985;p.vy*=.99;p.life-=p.dec;x.globalAlpha=Math.max(p.life,0);x.fillStyle=p.col;x.shadowColor=p.col;x.shadowBlur=12*D;x.beginPath();x.arc(p.x,p.y,p.r,0,6.29);x.fill();return p.life>0});
 x.globalAlpha=1;x.shadowBlur=0;requestAnimationFrame(frame)}requestAnimationFrame(frame);
-for(let i=0;i<6;i++)setTimeout(()=>launch(),400+i*450);
-setInterval(()=>{if(Math.random()<.85)launch()},1150);
-addEventListener('pointerdown',e=>{if(e.target.id!=='share')launch(e.clientX*devicePixelRatio,e.clientY*devicePixelRatio)});
-function tick(){const now=new Date(),end=new Date(now);end.setHours(24,0,0,0);let d=Math.max(0,(end-now)/1000|0);
-h.textContent=String(d/3600|0).padStart(2,'0');m.textContent=String(d/60%60|0).padStart(2,'0');s.textContent=String(d%60).padStart(2,'0');
-if(d===0){for(let i=0;i<14;i++)setTimeout(()=>launch(),i*180)}}setInterval(tick,500);tick();
-share.onclick=async()=>{const data={title:document.title,text:'想用一场烟花，约你跨两次年。今晚零点 🎆',url:location.href};
+for(let i=0;i<5;i++)setTimeout(()=>launch(),500+i*500);
+edit.onclick=()=>{const to=prompt('写给谁？（对方名字）',TO);if(to===null)return;const from=prompt('你的名字？（可留空）',FROM);if(from===null)return;
+TO=to.trim();FROM=from.trim();const u=new URL(location.href);TO?u.searchParams.set('to',TO):u.searchParams.delete('to');FROM?u.searchParams.set('from',FROM):u.searchParams.delete('from');history.replaceState(null,'',u)};
+share.onclick=async()=>{const data={title:document.title,text:'想用一场烟花，约你跨两次年。今晚零点，一起跨年，鲸过零点 🎆',url:location.href};
 try{await navigator.share(data)}catch(e){try{await navigator.clipboard.writeText(location.href);share.textContent='链接已复制'}catch(_){}}};
 </script></body></html>
