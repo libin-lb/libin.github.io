@@ -4384,7 +4384,7 @@ class MoonRiver {
    }
    this.set(this.screen);this.quad(this.finish,fin);
  }
- clearExtras(){for(let arr of this.extra)this.remove(arr);this.extra.length=0;this.rig=null}
+ clearExtras(){for(let arr of this.extra)this.remove(arr);this.extra.length=0;this.rig=null;this.nextTapLaunch=0}
  burst(t,x,y){
     const q=this.viewAt(t);
     let src=q.eye.slice(0,3);
@@ -4396,16 +4396,21 @@ class MoonRiver {
     let patterns=[['peony','rose coral lemon'],['bloom','aqua jade silver'],['spin','violet pink lemon'],['chrysanthemum','sun pearl silver'],['silk','ruby rose pearl']];
     let pack=new Fireworks(427774+k*77),effects=[],items=[];
     let R=clamp(D*.35/q.eye[3],1.68,16.8);
-    // Tap launches a shell from below the frame; it rises, then bursts at the tapped point.
-    let travel=t>28.4?.38:clamp(.58+Math.max(0,pt[1]-src[1])*.008,.62,.92),at=t+travel;
+    // Tap launches from below; rapid taps queue like firecrackers: one rises,
+    // the next waits ~0.34s and is offset sideways, so bursts stagger apart.
+    let launchAt=Math.max(t,this.nextTapLaunch||0),queued=launchAt>t+.04;
+    this.nextTapLaunch=launchAt+.34;
+    if(queued){let side=k%2?1:-1;pt=V(pt,q.right.slice(0,3),side*R*.55);pt[1]+=R*.18}
+    let travel=t>28.4?.38:clamp(.58+Math.max(0,pt[1]-src[1])*.008,.62,.92),at=launchAt+travel;
     let bottomRay=normal(V(V(mul(q.front,q.eye[3]),q.right.slice(0,3),(2*x-1)*this.ar),q.up,-1.08));
     let bottom=V(src,bottomRay,D);
     let start=[bottom[0],Math.min(bottom[1]-R*.6,pt[1]-R*1.15),bottom[2]];
+    if(queued)start=V(start,q.right.slice(0,3),(k%2?1:-1)*R*.9);
     pack.lift(at,start,pt,travel,'sun',1.05);
     pack.shell(at,pt,R,...patterns[k%patterns.length],.55,{g:clamp(R*.37,1.0,8.),life:.83,power:.84});
     pack.pack(effects);
     this.add(effects,items);this.extra.push(items);
-    if(this.extra.length>7)this.remove(this.extra.shift())
+    if(this.extra.length>14)this.remove(this.extra.shift())
  }
 }
 
@@ -4753,12 +4758,15 @@ function fallback2d(){
  const burst=(bx,by)=>{const col=['#ffda98','#fff5df','#7fe7d2','#ff9ecb','#9ecbff'][(Math.random()*5)|0];
   for(let i=0;i<90;i++){const a=Math.random()*6.283,v=1+Math.random()*4.5;
    parts.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,col})}};
- canvas.onclick=e=>rockets.push({x:e.clientX,y:H+8,vy:-Math.max(7,(H-e.clientY)/38),ty:Math.max(40,e.clientY)});
+ let nextLaunch=0,tapN=0;
+ canvas.onclick=e=>{const now=performance.now(),at=Math.max(now,nextLaunch),queued=at>now+40;nextLaunch=at+340;tapN++;
+  const off=queued?(tapN%2?1:-1)*Math.min(90,W*.09):0;
+  rockets.push({x:e.clientX+off,y:H+8,vy:-Math.max(7,(H-e.clientY)/38),ty:Math.max(40,e.clientY-(queued?26:0)),waitUntil:at})};
  let t0=performance.now();
  (function fr(n){requestAnimationFrame(fr);
   x.fillStyle='rgba(7,13,27,.28)';x.fillRect(0,0,W,H);
   if(Math.random()<.045)rockets.push({x:W*(.15+Math.random()*.7),y:H,vy:-(H*.011+Math.random()*3),ty:H*(.15+Math.random()*.4)});
-  rockets=rockets.filter(r=>{r.y+=r.vy;x.fillStyle='#ffda98';x.fillRect(r.x,r.y,2,6);
+  rockets=rockets.filter(r=>{if(r.waitUntil&&n<r.waitUntil)return true;r.y+=r.vy;x.fillStyle='#ffda98';x.fillRect(r.x,r.y,2,6);
    if(r.y<=r.ty){burst(r.x,r.y);return false}return true});
   parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.vx*=.985;p.l-=.011;
    x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y,2,0,6.283);x.fill();
