@@ -46,7 +46,7 @@ a{color:#9db4ff}
   <div class="avatar">✦</div>
   <div><h1>muse</h1><p id="status">努力工作中</p></div>
   <div class="sp"></div>
-  <button title="语音通话" style="border-radius:999px">📞</button><button id="newBtn" title="新对话">✎</button>
+  <button id="callBtn" title="语音通话" style="border-radius:999px">📞</button><button id="newBtn" title="新对话">✎</button>
   <button id="clearBtn" title="清空记忆">🧹</button>
   <button id="setBtn" title="设置">⚙</button>
 </header>
@@ -62,7 +62,10 @@ a{color:#9db4ff}
 </div>
 <main id="chat"></main>
 <footer><div class="bar">
+  <button id="plusBtn" title="发照片" style="width:50px;height:50px;border-radius:50%;font-size:22px;flex:none">+</button>
+  <input type="file" id="photoInput" accept="image/*" style="display:none">
   <textarea id="input" rows="1" placeholder="给 muse 发消息…"></textarea>
+  <button id="micBtn" title="语音输入" style="width:50px;height:50px;border-radius:50%;font-size:19px;flex:none">🎤</button>
   <button id="send" class="primary">↑</button>
 </div></footer>
 
@@ -228,12 +231,13 @@ function renderHistory(){
 
 /* ===== Agent 核心：双层循环 ===== */
 async function send(){
-  const text=$("input").value.trim();if(!text||busy)return;
+  const text=$("input").value.trim();if((!text&&!pendingImg)||busy)return;
   if(!cfg.apiKey){bubble("msg ai","先点右上角 ⚙ 填个免费 Key（Agnes 注册就有，不绑卡），填完就能干活。");$("settings").showModal();return}
   busy=true;$("input").value="";$("input").style.height="auto";
   if($("empty"))$("empty").remove();
-  bubble("msg me",text);
-  history.push({role:"user",content:text});
+  if(text)bubble("msg me",text);
+  if(pendingImg){history.push({role:"user",content:[{type:"text",text:text||"看看这张照片"},{type:"image_url",image_url:{url:pendingImg}}]});pendingImg=null}
+  else history.push({role:"user",content:text});
   const p=PROVIDERS[cfg.provider];
   try{
     for(let step=0;step<15;step++){           /* 内层：工具循环 */
@@ -325,6 +329,49 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=async()=>{
     if($("panel").style.display!=="none")$("panelBody").innerHTML=html;
     return}
 });
+
+/* 每个按钮都真实可用：照片 / 语音输入 / 语音通话 / 头像 */
+let pendingImg=null;
+$("plusBtn").onclick=()=>$("photoInput").click();
+$("photoInput").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image();const url=URL.createObjectURL(f);
+  img.onload=()=>{
+    const c=document.createElement("canvas");const scale=Math.min(1,1024/img.width);
+    c.width=img.width*scale;c.height=img.height*scale;
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    pendingImg=c.toDataURL("image/jpeg",0.82);
+    const el=document.createElement("img");el.src=pendingImg;
+    el.style.cssText="max-width:60%;border-radius:18px;margin:0 0 10px auto;display:block";
+    $("chat").appendChild(el);$("chat").scrollTop=$("chat").scrollHeight;
+    bubble("msg ai","照片收到了，问我关于这张照片的问题，或者直接发送让我看。");
+    URL.revokeObjectURL(url);
+  };
+  img.src=url;e.target.value="";
+};
+function speak(text){
+  try{const u=new SpeechSynthesisUtterance(String(text).slice(0,500));u.lang="zh-CN";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+let voiceChat=false;
+function listen(cb){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){bubble("msg ai","这个浏览器不支持语音识别，用键盘上的听写按钮也能说话输入。");return}
+  const r=new SR();r.lang="zh-CN";r.interimResults=false;
+  $("status").textContent="🎤 在听你说…";
+  r.onresult=e=>{const t=e.results[0][0].transcript;$("status").textContent="努力工作中";cb(t)};
+  r.onerror=()=>{$("status").textContent="努力工作中";bubble("msg ai","没听清，再点一次麦克风说。")};
+  r.start();
+}
+$("micBtn").onclick=()=>listen(t=>{$("input").value=t;send()});
+$("callBtn").onclick=()=>{
+  voiceChat=!voiceChat;
+  if(voiceChat){bubble("msg ai","📞 语音通话开：你说话，我回答并读出来。再点一次电话挂断。");
+    const loop=()=>{if(!voiceChat)return;listen(t=>{$("input").value=t;send().then(()=>{const last=[...history].reverse().find(m=>m.role==="assistant"&&m.content);if(last)speak(last.content);setTimeout(loop,600)})})};
+    loop();
+  }else{speechSynthesis.cancel();bubble("msg ai","📞 已挂断。")}
+};
+document.querySelector("header .avatar").onclick=()=>$("setBtn").click();
+document.querySelector("header .avatar").style.cursor="pointer";
 renderHistory();
 </script>
 <nav id="tabs" style="display:flex;border-top:1px solid var(--line);background:#141419;padding-bottom:env(safe-area-inset-bottom)">
