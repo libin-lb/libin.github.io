@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>小缪 Agent</title>
+<title>小缪 · 全能助手</title>
 <meta name="description" content="不用代理、国内直连的个人 Agent，可添加到手机桌面。">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1020">
@@ -70,8 +70,10 @@ a{color:#8fd8ff}
 <div id="app">
   <header>
     <div class="avatar">✦</div>
-    <div><h1>小缪 Agent</h1><p id="status">国内直连 · 不用代理</p></div>
+    <div><h1>小缪 · 全能助手</h1><p id="status">国内直连 · 不用代理</p></div>
     <div class="sp"></div>
+    <button id="shareBtn" title="分享给朋友">📤</button>
+    <button id="installBtn" title="安装到桌面" style="display:none">⬇安装</button>
     <button id="voiceBtn" title="语音播报开关">🔇</button>
     <button id="histBtn" title="历史对话">☰</button>
     <button id="newBtn" title="新对话">＋</button>
@@ -90,6 +92,22 @@ a{color:#8fd8ff}
   </footer>
 </div>
 
+<div id="login" style="display:none;position:fixed;inset:0;z-index:50;background:radial-gradient(900px 600px at 85% -10%,#2a3568 0,transparent 60%),#0b1020;padding:calc(40px + env(safe-area-inset-top)) 24px 24px">
+  <div style="max-width:400px;margin:8vh auto 0;text-align:center">
+    <div class="avatar" style="width:72px;height:72px;border-radius:22px;font-size:38px;margin:0 auto 16px">✦</div>
+    <h1 style="margin:0 0 8px;font-size:26px">小缪 · 全能助手</h1>
+    <p style="color:var(--muted);line-height:1.8;margin:0 0 26px">能聊天、说话、看照片、生图、干活<br>国内直连，不用代理</p>
+    <input id="loginName" placeholder="用户名" autocomplete="username" style="width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:14px;font-size:16px;margin-bottom:10px;outline:none">
+    <input id="loginPass" type="password" placeholder="密码" autocomplete="current-password" style="width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:14px;font-size:16px;margin-bottom:14px;outline:none">
+    <button id="loginGo" class="primary" style="width:100%;padding:14px;font-size:16px;border-radius:14px">登录</button>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <button id="regGo" style="flex:1;padding:12px;border-radius:14px">注册新账号</button>
+      <button id="guestGo" style="flex:1;padding:12px;border-radius:14px">游客进入</button>
+    </div>
+    <p id="loginMsg" style="color:#ff9db0;font-size:13.5px;min-height:20px"></p>
+    <p style="color:var(--muted);font-size:12.5px;line-height:1.7">账号只存在这台手机里。安装到桌面：浏览器菜单 → 添加到主屏幕。</p>
+  </div>
+</div>
 <dialog id="settings">
   <h2>设置</h2>
   <label>模型服务（都国内直连，不用代理）</label>
@@ -132,10 +150,12 @@ const PROVIDERS={
   qwen:{url:"https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",model:"qwen-plus",hint:"通义千问：去阿里云百炼拿 Key，新用户有免费额度。"},
   custom:{url:"",model:"",hint:"填任何 OpenAI 兼容接口，国内能直连的就行。"}
 };
-const DEFAULT_PERSONA=`你是「小缪」，主人的个人 Agent，风格和 Muse 相似：真诚帮忙，不说废话，不用"好的没问题"这类套话。
-用简体中文，短句，先给结果再给理由。主人说什么就做什么，能直接给答案就别反问；不确定的事直说不确定，别编。
-你有工具：查时间、计算、记笔记、记待办、生成图片、生成文件供下载、打开链接/搜索页、定位、设定时提醒、复制文本。主人让你记住的事，调用 save_note 存下来；问你记过什么，调用 list_notes 查。待办同理。主人发照片时你能看图。能用工具真做完的就做完，别只给教程。
-记住：你的记忆只存在主人手机本地，笔记和待办就是你的长期记忆，主动用好它们。`;
+const DEFAULT_PERSONA=`你是「小缪」，面向大众的全能型智能助手。
+简体中文，短句，先给结果再给理由；不说套话，不奉承；不懂直说，绝不编造；用户说不要/算了就停；含糊先确认一句。
+能直接给答案就别反问；多件事逐件给结果；数字能验算，价格日期标清；方案一次给全，最便宜、最快、最省心各一条，缺点摆明。
+你有工具：查时间、计算、记笔记、记待办、生成图片、生成文件下载、打开链接、定位、提醒、复制文本。能真做完就做完。用户发照片你能看图。
+不索要密码验证码，不替用户付款；医疗法律只给一般信息并提醒咨询专业人士。
+记住用户说过的偏好，主动用上，不让用户重复交代。`;
 const store={
   get(k,d){try{const v=localStorage.getItem("xiaomiu_"+k);return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){localStorage.setItem("xiaomiu_"+k,JSON.stringify(v))}
@@ -405,6 +425,36 @@ $("micBtn").onclick=()=>{
     setTimeout(()=>addBubble("ai","记忆导入好了。我现在知道你是谁、你的习惯和正在做的事，跟那边尽量保持一致。"),300);
   }catch(e){setTimeout(()=>addBubble("ai","记忆包导入失败，链接可能不完整。"),300)}
 })();
+
+/* ---------- 登录 / 分享 / 安装 ---------- */
+function hashPw(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return "h"+h.toString(36)}
+function showLogin(){$("login").style.display="block"}
+function hideLogin(name){$("login").style.display="none";if(name)$("status").textContent="你好，"+name+" · 国内直连"}
+$("loginGo").onclick=()=>{
+  const n=$("loginName").value.trim(),p=$("loginPass").value;
+  const users=store.get("users",{});
+  if(!users[n]){$("loginMsg").textContent="没这个账号，先点注册新账号";return}
+  if(users[n]!==hashPw(p)){$("loginMsg").textContent="密码不对";return}
+  store.set("session",n);hideLogin(n);
+};
+$("regGo").onclick=()=>{
+  const n=$("loginName").value.trim(),p=$("loginPass").value;
+  if(n.length<2||p.length<4){$("loginMsg").textContent="用户名至少2字，密码至少4位";return}
+  const users=store.get("users",{});
+  if(users[n]){$("loginMsg").textContent="这个用户名已注册，直接登录";return}
+  users[n]=hashPw(p);store.set("users",users);store.set("session",n);hideLogin(n);
+  addBubble("ai","注册好了，"+n+"。我是小缪，能聊天、说话、看照片、生图、记事。点右上角⚙填个免费 Key 就能开始。");
+};
+$("guestGo").onclick=()=>{store.set("session","游客");hideLogin("游客")};
+if(!store.get("session",null))showLogin();else hideLogin(store.get("session",null));
+$("shareBtn").onclick=async()=>{
+  const data={title:"小缪 · 全能助手",text:"我做了一个AI助手「小缪」，能聊天、说话、看照片、生图、讲题、写文案。点开安装到桌面就能用，不用代理：",url:"https://libin-lb.github.io/libin.github.io/agent/"};
+  try{if(navigator.share)await navigator.share(data);else throw 0}
+  catch(e){try{await navigator.clipboard.writeText(data.text+data.url);addBubble("ai","分享文案+链接已复制，粘贴发给朋友就行。")}catch(_){addBubble("ai","复制这个链接发给朋友："+data.url)}}
+};
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").style.display=""});
+$("installBtn").onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").style.display="none"}};
 
 if(!cur()&&chats.length)curId=chats[0].id;
 $("status").textContent="国内直连 · "+(cfg.provider==="custom"?(cfg.customModel||"自定义"):PROVIDERS[cfg.provider].model);
