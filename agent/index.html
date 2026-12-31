@@ -392,6 +392,20 @@ $("micBtn").onclick=()=>{
   recog.start();
 };
 
+/* ---------- 导入记忆包（链接#后面，不经过服务器） ---------- */
+(function importPack(){
+  if(!location.hash.startsWith("#import="))return;
+  try{
+    const b64=location.hash.slice(8).replace(/-/g,"+").replace(/_/g,"/");
+    const pack=JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if(pack.persona)cfg.persona=pack.persona;
+    if(Array.isArray(pack.notes))store.set("notes",pack.notes);
+    store.set("cfg",cfg);
+    history.replaceState(null,"",location.pathname+location.search);
+    setTimeout(()=>addBubble("ai","记忆导入好了。我现在知道你是谁、你的习惯和正在做的事，跟那边尽量保持一致。"),300);
+  }catch(e){setTimeout(()=>addBubble("ai","记忆包导入失败，链接可能不完整。"),300)}
+})();
+
 if(!cur()&&chats.length)curId=chats[0].id;
 $("status").textContent="国内直连 · "+(cfg.provider==="custom"?(cfg.customModel||"自定义"):PROVIDERS[cfg.provider].model);
 render();
