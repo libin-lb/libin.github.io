@@ -92,6 +92,19 @@ a{color:#9db4ff}
   </div>
 </dialog>
 
+<nav id="tabs" style="position:relative;z-index:35;display:flex;flex:none;border-top:1px solid var(--line);background:#141419;padding-bottom:env(safe-area-inset-bottom)">
+ <button data-tab="chat" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--text)">💬</button>
+ <button data-tab="feed" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">📰</button>
+ <button data-tab="memory" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">💡</button>
+ <button data-tab="goals" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">☑</button>
+ <button data-tab="settings" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">👥</button>
+</nav>
+<div id="panel" style="display:none;position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 120px">
+ <div style="max-width:760px;margin:0 auto">
+  <div style="display:flex;align-items:center"><h2 id="panelTitle" style="margin:0;flex:1"></h2><button id="panelClose">✕</button></div>
+  <div id="panelBody" style="margin-top:16px;line-height:1.8"></div>
+ </div>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem("agent3_"+k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -375,18 +388,5 @@ document.querySelector("header .avatar").onclick=()=>$("setBtn").click();
 document.querySelector("header .avatar").style.cursor="pointer";
 renderHistory();
 </script>
-<nav id="tabs" style="position:relative;z-index:35;display:flex;flex:none;border-top:1px solid var(--line);background:#141419;padding-bottom:env(safe-area-inset-bottom)">
- <button data-tab="chat" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--text)">💬</button>
- <button data-tab="feed" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">📰</button>
- <button data-tab="memory" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">💡</button>
- <button data-tab="goals" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">☑</button>
- <button data-tab="settings" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">👥</button>
-</nav>
-<div id="panel" style="display:none;position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 120px">
- <div style="max-width:760px;margin:0 auto">
-  <div style="display:flex;align-items:center"><h2 id="panelTitle" style="margin:0;flex:1"></h2><button id="panelClose">✕</button></div>
-  <div id="panelBody" style="margin-top:16px;line-height:1.8"></div>
- </div>
-</div>
 </body>
 </html>
