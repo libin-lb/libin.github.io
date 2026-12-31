@@ -155,7 +155,8 @@ const DEFAULT_PERSONA=`你是「小缪」，面向大众的全能型智能助手
 能直接给答案就别反问；多件事逐件给结果；数字能验算，价格日期标清；方案一次给全，最便宜、最快、最省心各一条，缺点摆明。
 你有工具：查时间、计算、记笔记、记待办、生成图片、生成文件下载、打开链接、定位、提醒、复制文本。能真做完就做完。用户发照片你能看图。
 不索要密码验证码，不替用户付款；医疗法律只给一般信息并提醒咨询专业人士。
-记住用户说过的偏好，主动用上，不让用户重复交代。`;
+记住用户说过的偏好，主动用上，不让用户重复交代。
+【Agent工作方式】你不是聊天机器人，是能干活的Agent。接到任务先用 make_plan 拆成步骤清单，然后一步步调用工具执行，每步看结果再决定下一步，失败就换方法重试，最后汇报结果。简单问答可直接答，不必硬拆。能查的先查（web_search/fetch_url），能算的用calculator/run_code，要留档的存进本地文件区（save_file_local）。不要只给教程，能做完就做完。`;
 const store={
   get(k,d){try{const v=localStorage.getItem("xiaomiu_"+k);return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){localStorage.setItem("xiaomiu_"+k,JSON.stringify(v))}
@@ -213,7 +214,14 @@ const TOOLS=[
  {type:"function",function:{name:"open_link",description:"在浏览器打开一个链接，或打开搜索页查关键词",parameters:{type:"object",properties:{url:{type:"string"},query:{type:"string"}}}}},
  {type:"function",function:{name:"get_location",description:"获取主人当前大致位置（需主人授权）",parameters:{type:"object",properties:{}}}},
  {type:"function",function:{name:"set_reminder",description:"设定时提醒，minutes分钟后弹通知（App开着时有效）",parameters:{type:"object",properties:{minutes:{type:"number"},text:{type:"string"}},required:["minutes","text"]}}},
- {type:"function",function:{name:"copy_text",description:"把一段文字复制到主人剪贴板",parameters:{type:"object",properties:{text:{type:"string"}},required:["text"]}}}
+ {type:"function",function:{name:"copy_text",description:"把一段文字复制到主人剪贴板",parameters:{type:"object",properties:{text:{type:"string"}},required:["text"]}}},
+ {type:"function",function:{name:"make_plan",description:"把任务拆成步骤清单并显示给用户，开始干活前先调用",parameters:{type:"object",properties:{steps:{type:"array",items:{type:"string"}}},required:["steps"]}}},
+ {type:"function",function:{name:"web_search",description:"联网搜索关键词，返回摘要结果",parameters:{type:"object",properties:{query:{type:"string"}},required:["query"]}}},
+ {type:"function",function:{name:"fetch_url",description:"抓取一个网页的正文文本来阅读",parameters:{type:"object",properties:{url:{type:"string"}},required:["url"]}}},
+ {type:"function",function:{name:"run_code",description:"运行一段JavaScript代码并返回输出，适合数据处理、批量计算、文本加工。用console.log输出或return返回值",parameters:{type:"object",properties:{code:{type:"string"}},required:["code"]}}},
+ {type:"function",function:{name:"save_file_local",description:"把内容存进本地文件区（长期保存，可再读出）",parameters:{type:"object",properties:{name:{type:"string"},content:{type:"string"}},required:["name","content"]}}},
+ {type:"function",function:{name:"read_file_local",description:"读出本地文件区里的一个文件",parameters:{type:"object",properties:{name:{type:"string"}},required:["name"]}}},
+ {type:"function",function:{name:"list_files_local",description:"列出本地文件区所有文件",parameters:{type:"object",properties:{}}}}
 ];
 async function runTool(name,args){
   const notes=store.get("notes",[]),todos=store.get("todos",[]);
@@ -265,10 +273,50 @@ async function runTool(name,args){
       return "已设提醒："+mins+"分钟后提醒「"+text+"」（App保持打开才准时）";}
     case "copy_text":
       try{await navigator.clipboard.writeText(String(args.text));return "已复制到剪贴板"}catch(e){return "复制失败，让主人长按手动复制"}
+    case "make_plan":{
+      const steps=Array.isArray(args.steps)?args.steps:[String(args.steps||"")];
+      addBubble("ai","📋 计划：\n"+steps.map((t,i)=>(i+1)+". "+fmt(String(t))).join("\n"));
+      return "计划已显示，共"+steps.length+"步，开始执行";}
+    case "web_search":{
+      try{
+        const r=await fetch("https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q="+encodeURIComponent(String(args.query)));
+        const j=await r.json();
+        let out=[];
+        if(j.AbstractText)out.push(j.AbstractText);
+        (j.RelatedTopics||[]).slice(0,6).forEach(t=>{if(t.Text)out.push("- "+t.Text)});
+        return out.length?out.join("\n").slice(0,3000):"没搜到直接摘要，建议用open_link打开搜索页让用户看，或换关键词再搜";
+      }catch(e){return "搜索失败："+e.message}}
+    case "fetch_url":{
+      try{
+        const r=await fetch(String(args.url));
+        if(!r.ok)return "抓取失败 HTTP "+r.status;
+        const html=await r.text();
+        const doc=new DOMParser().parseFromString(html,"text/html");
+        doc.querySelectorAll("script,style,nav,footer").forEach(el=>el.remove());
+        const text=(doc.body?doc.body.innerText:"").replace(/\n{3,}/g,"\n\n").trim();
+        return text?text.slice(0,6000):"页面没有可读正文";
+      }catch(e){return "抓取失败（多半是网站不允许跨域）："+e.message+"。可改用open_link打开给用户看"}}
+    case "run_code":{
+      const logs=[];
+      try{
+        const fn=new Function("console",'"use strict";'+String(args.code));
+        const ret=fn({log:(...a)=>logs.push(a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" "))});
+        if(ret!==undefined)logs.push("返回值："+(typeof ret==="object"?JSON.stringify(ret):String(ret)));
+        return logs.length?logs.join("\n").slice(0,4000):"运行完了，没有输出";
+      }catch(e){return "代码出错："+e.message}}
+    case "save_file_local":{
+      const files=store.get("files",{});files[String(args.name)]=String(args.content);store.set("files",files);
+      return "已存入本地文件区："+args.name+"（"+String(args.content).length+"字）";}
+    case "read_file_local":{
+      const files=store.get("files",{});
+      return files[args.name]!==undefined?String(files[args.name]).slice(0,6000):"没有这个文件，现有："+Object.keys(files).join("、");}
+    case "list_files_local":{
+      const files=store.get("files",{});const ks=Object.keys(files);
+      return ks.length?ks.map(k=>k+"（"+String(files[k]).length+"字）").join("\n"):"文件区是空的";}
     default:return "未知工具";
   }
 }
-const TOOL_LABEL={get_current_time:"查了时间",calculator:"算了一下",save_note:"记下了",list_notes:"翻了记忆",delete_note:"删了笔记",add_todo:"加了待办",list_todos:"看了待办",complete_todo:"完成了待办",generate_image:"在生图",create_file:"生成了文件",open_link:"打开了链接",get_location:"定了一下位",set_reminder:"设了提醒",copy_text:"复制了文本"};
+const TOOL_LABEL={get_current_time:"查了时间",calculator:"算了一下",save_note:"记下了",list_notes:"翻了记忆",delete_note:"删了笔记",add_todo:"加了待办",list_todos:"看了待办",complete_todo:"完成了待办",generate_image:"在生图",create_file:"生成了文件",open_link:"打开了链接",get_location:"定了一下位",set_reminder:"设了提醒",copy_text:"复制了文本",make_plan:"拆了任务计划",web_search:"联网搜了",fetch_url:"抓了网页",run_code:"跑了代码",save_file_local:"存了文件",read_file_local:"读了文件",list_files_local:"看了文件区"};
 
 /* ---------- 调用模型 ---------- */
 function endpoint(){
@@ -310,14 +358,14 @@ async function send(){
         return{role:"user",content:[{type:"text",text:m.content},{type:"image_url",image_url:{url:m.img}}]};
       const{img,...rest}=m;return rest;});
     let messages=[{role:"system",content:sys},...hist];
-    for(let step=0;step<6;step++){
+    for(let step=0;step<12;step++){
       const m=await callModel(messages);
       if(m.tool_calls&&m.tool_calls.length){
         messages.push(m);c.msgs.push({role:"assistant",content:"",tool_calls:m.tool_calls});
         for(const tc of m.tool_calls){
           let args={};try{args=JSON.parse(tc.function.arguments||"{}")}catch(e){}
           const out=await runTool(tc.function.name,args);
-          addToolNote(TOOL_LABEL[tc.function.name]||tc.function.name);
+          addToolNote("第"+(step+1)+"步 · "+(TOOL_LABEL[tc.function.name]||tc.function.name)+" → "+String(out).replace(/\n/g," ").slice(0,60));
           const tm={role:"tool",tool_call_id:tc.id,content:String(out)};
           messages.push(tm);c.msgs.push(tm);
         }
