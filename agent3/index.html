@@ -42,12 +42,24 @@ a{color:#9db4ff}
 </head>
 <body>
 <header>
+  <button id="menuBtn" title="菜单">☰</button>
   <div class="avatar">✦</div>
   <div><h1>muse</h1><p id="status">大脑+工具+记忆+规则 · 跟 Muse 一样只换模型</p></div>
   <div class="sp"></div>
+  <button id="newBtn" title="新对话">✎</button>
   <button id="clearBtn" title="清空记忆">🧹</button>
   <button id="setBtn" title="设置">⚙</button>
 </header>
+<div id="drawer" style="display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55)">
+ <div style="width:min(82vw,320px);height:100%;background:#17171d;border-right:1px solid var(--line);padding:calc(18px + env(safe-area-inset-top)) 16px 18px;display:flex;flex-direction:column;gap:6px">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><div class="avatar">✦</div><div><b>muse</b><div id="acctName" style="font-size:12px;color:var(--muted)">未登录</div></div></div>
+  <button id="drawerNew" class="primary" style="padding:12px;text-align:left">✎ 新对话</button>
+  <div style="color:var(--muted);font-size:12px;margin:14px 2px 4px">对话</div>
+  <div id="chatList" style="flex:1;overflow-y:auto"></div>
+  <button id="drawerSet" style="padding:12px;text-align:left">⚙ 设置</button>
+  <button id="drawerShare" style="padding:12px;text-align:left">📤 分享给朋友</button>
+ </div>
+</div>
 <main id="chat"></main>
 <footer><div class="bar">
   <textarea id="input" rows="1" placeholder="给 muse 发消息…"></textarea>
@@ -56,6 +68,11 @@ a{color:#9db4ff}
 
 <dialog id="settings">
   <h3 style="margin:0">设置</h3>
+  <label>账号</label>
+  <input id="acctInput" placeholder="用户名（本地账号）">
+  <div class="hint">账号只存在这台设备。Muse 官方账号体系是 Meta 服务器上的，克隆不了。</div>
+  <label>已连接的服务</label>
+  <div class="hint">本地版没有官方连接器。能用的工具：搜索、抓网页、跑代码、文件、生图、记忆、待办、提醒。</div>
   <label>模型服务商（国内直连，不用代理）</label>
   <select id="provider">
     <option value="agnes">Agnes（免费）</option>
@@ -251,12 +268,26 @@ $("send").onclick=send;
 $("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 $("input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,130)+"px"});
 $("clearBtn").onclick=()=>{history=[];store.set("history",history);renderHistory()};
-$("setBtn").onclick=()=>{$("provider").value=cfg.provider;$("apiKey").value=cfg.apiKey;
+$("setBtn").onclick=()=>{$("provider").value=cfg.provider;$("apiKey").value=cfg.apiKey;$("acctInput").value=cfg.account||"";
   $("keyHint").innerHTML=PROVIDERS[cfg.provider].hint;$("settings").showModal()};
 $("provider").onchange=e=>$("keyHint").innerHTML=PROVIDERS[e.target.value].hint;
-$("saveBtn").onclick=()=>{cfg={provider:$("provider").value,apiKey:$("apiKey").value.trim()};
+$("saveBtn").onclick=()=>{cfg={provider:$("provider").value,apiKey:$("apiKey").value.trim(),account:$("acctInput").value.trim()};
   store.set("cfg",cfg);$("settings").close();bubble("msg ai","设置好了，给我个任务试试。")};
 $("closeBtn").onclick=()=>$("settings").close();
+
+/* 菜单 / 新对话 / 账号 / 分享 */
+function chatTitle(){const u=history.find(m=>m.role==="user");return u?String(u.content).slice(0,24):"新对话"}
+function renderDrawer(){
+  $("acctName").textContent=cfg.account?cfg.account:"未登录";
+  $("chatList").innerHTML='<button style="width:100%;text-align:left;padding:11px;margin-bottom:6px">'+chatTitle()+'</button>';
+}
+$("menuBtn").onclick=()=>{renderDrawer();$("drawer").style.display="block"};
+$("drawer").onclick=e=>{if(e.target.id==="drawer")$("drawer").style.display="none"};
+function newChat(){history=[];store.set("history",history);renderHistory();$("drawer").style.display="none"}
+$("newBtn").onclick=newChat;$("drawerNew").onclick=newChat;
+$("drawerSet").onclick=()=>{$("drawer").style.display="none";$("setBtn").click()};
+$("drawerShare").onclick=async()=>{const d={title:"muse",text:"我做了一个跟 Muse 一样干活的 Agent，只换了国内模型，点开就能用：",url:location.href};
+  try{if(navigator.share)await navigator.share(d);else throw 0}catch(e){await navigator.clipboard.writeText(d.text+d.url);bubble("msg ai","分享文案+链接已复制。")}};
 renderHistory();
 </script>
 </body>
