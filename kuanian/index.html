@@ -4923,5 +4923,126 @@ addEventListener('pointerdown',e=>{
 },{passive:true});
 })();
 </script>
+<style>
+/* v11 realistic mortar tube + big shells + ground texture */
+#bigFx{position:fixed;inset:0;z-index:8;pointer-events:none}
+#mortar{position:fixed;right:14px;bottom:calc(var(--safeB) + 52px);z-index:9;width:118px;height:150px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55));transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+body[data-view=end] #mortar{transform:scale(1.18);transform-origin:50% 100%}
+#mortar:active{transform:scale(.96)}
+body[data-view=end] #mortar:active{transform:scale(1.12)}
+#mortar .tag{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);white-space:nowrap;font-size:13px;letter-spacing:.28em;text-indent:.28em;color:#ffe9c4;text-shadow:0 2px 8px #000,0 0 14px rgba(255,170,60,.55)}
+#mortar .fuseSpark{opacity:0;transform-origin:78px 26px}
+#mortar.lit .fuseSpark{opacity:1;animation:fuseBurn .72s ease-in forwards}
+#mortar.lit{animation:mortarShake .72s ease-in}
+#mortar.fired{animation:mortarRecoil .5s cubic-bezier(.2,.9,.3,1)}
+@keyframes fuseBurn{0%{transform:translate(0,0) scale(.6)}55%{transform:translate(-9px,7px) scale(1.25)}100%{transform:translate(-19px,15px) scale(1.7)}}
+@keyframes mortarShake{0%,100%{translate:0 0}70%{translate:1px 0}82%{translate:-1.5px 0}92%{translate:1.5px 0}}
+@keyframes mortarRecoil{0%{translate:0 0}18%{translate:0 7px}45%{translate:0 -3px}100%{translate:0 0}}
+#groundReal{position:fixed;left:0;right:0;bottom:0;height:min(56dvh,580px);z-index:3;pointer-events:none;opacity:0;transition:opacity 1.4s ease;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");-webkit-mask-image:linear-gradient(transparent 18%,#000 62%);mask-image:linear-gradient(transparent 18%,#000 62%)}
+body[data-view=end] #groundReal{opacity:.34}
+.finaleScene{filter:contrast(1.07) saturate(1.08)}
+@media(max-width:700px){#mortar{width:102px;height:132px;right:8px;bottom:calc(var(--safeB) + 50px)}}
+</style>
+<canvas id="bigFx"></canvas>
+<div id="groundReal"></div>
+<button type="button" id="mortar" aria-label="点燃烟花筒">
+<svg viewBox="0 0 118 150" width="100%" height="100%" aria-hidden="true">
+<defs>
+<linearGradient id="tubeBody" x1="0" x2="1"><stop offset="0" stop-color="#5d0d10"/><stop offset=".18" stop-color="#a3161c"/><stop offset=".38" stop-color="#d92b26"/><stop offset=".55" stop-color="#f0563a"/><stop offset=".72" stop-color="#b81d20"/><stop offset="1" stop-color="#4d090d"/></linearGradient>
+<linearGradient id="tubeGold" x1="0" x2="1"><stop offset="0" stop-color="#8a5a16"/><stop offset=".35" stop-color="#f4c95d"/><stop offset=".55" stop-color="#fff0b8"/><stop offset=".78" stop-color="#d99a2b"/><stop offset="1" stop-color="#7c4d10"/></linearGradient>
+<radialGradient id="tubeMouth" cx=".5" cy=".45" r=".65"><stop offset="0" stop-color="#050505"/><stop offset=".72" stop-color="#16100c"/><stop offset=".92" stop-color="#3a2a1c"/><stop offset="1" stop-color="#6b4a26"/></radialGradient>
+<linearGradient id="tubeLabel" x1="0" x2="1"><stop offset="0" stop-color="#7c1014"/><stop offset=".5" stop-color="#c22424"/><stop offset="1" stop-color="#6d0d12"/></linearGradient>
+</defs>
+<ellipse cx="59" cy="140" rx="42" ry="7" fill="rgba(0,0,0,.5)"/>
+<path d="M24 34 L28 132 Q59 142 90 132 L94 34 Q59 46 24 34Z" fill="url(#tubeBody)"/>
+<path d="M24 34 L28 132 Q34 135 40 136 L37 40 Q30 38 24 34Z" fill="rgba(0,0,0,.28)"/>
+<path d="M76 40 L80 135 Q86 134 90 132 L94 34 Q86 38 76 40Z" fill="rgba(255,220,180,.14)"/>
+<path d="M26 58 Q59 68 92 58 L92 66 Q59 76 26 66Z" fill="url(#tubeGold)"/>
+<path d="M27 112 Q59 122 91 112 L90 121 Q59 131 28 121Z" fill="url(#tubeGold)"/>
+<path d="M30 72 Q59 81 88 72 L87 108 Q59 117 31 108Z" fill="url(#tubeLabel)" stroke="rgba(244,201,93,.75)" stroke-width="1.4"/>
+<text x="59" y="90" text-anchor="middle" font-size="17" font-weight="700" fill="#ffe9a8" letter-spacing="2">礼花</text>
+<text x="59" y="105" text-anchor="middle" font-size="10.5" fill="#ffd98a" letter-spacing="3">2027</text>
+<ellipse cx="59" cy="34" rx="35" ry="10.5" fill="url(#tubeGold)"/>
+<ellipse cx="59" cy="33.4" rx="30" ry="8.2" fill="url(#tubeMouth)"/>
+<ellipse cx="59" cy="32.6" rx="24" ry="6" fill="#000"/>
+<path d="M59 30 Q66 18 78 14 Q86 11 88 4" fill="none" stroke="#c9a86a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3.2 2.2"/>
+<g class="fuseSpark">
+<circle cx="88" cy="4" r="4.6" fill="#fff3c4"/><circle cx="88" cy="4" r="8.5" fill="rgba(255,180,60,.45)"/>
+<path d="M88 -6 L90 1 L97 -2 L91 4 L98 8 L90 8 L93 15 L88 9 L82 15 L85 7 L77 8 L84 3 L78 -2 L85 1Z" fill="#ffd76a"/>
+</g>
+<path d="M20 132 Q59 144 98 132 L100 140 Q59 151 18 140Z" fill="#3d2c1a"/>
+<path d="M20 132 Q59 144 98 132" fill="none" stroke="rgba(255,230,190,.35)" stroke-width="1.6"/>
+</svg>
+<span class="tag">点燃</span>
+</button>
+<script>
+(()=>{ // v11 mortar: fuse -> recoil -> big realistic shells
+const btn=document.getElementById('mortar'),c=document.getElementById('bigFx'),x=c.getContext('2d');
+let W,H,dpr,rockets=[],parts=[],smoke=[],texts=[],raf=0,busy=false;
+const rs=()=>{dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};
+rs();addEventListener('resize',rs);
+const name=()=>{const h=new URLSearchParams(location.hash.slice(1)).get('to');const i=document.getElementById('nameInput');return (i&&i.value.trim())||h||''};
+const palettes=[['#ffd76a','#fff5df','#ff9a3c'],['#7fe7d2','#eafffa','#2fbfa5'],['#ff9ecb','#fff0f7','#e7549b'],['#9ecbff','#f2f8ff','#5b8fe8'],['#c3a6ff','#f6f0ff','#8a63e8']];
+let shot=0;
+function burst(bx,by,pal){
+ for(let i=0;i<240;i++){const a=Math.random()*6.283,ring=i%4===0;
+  const v=ring?4.6+Math.random()*.5:.6+Math.pow(Math.random(),.65)*5.6;
+  parts.push({x:bx,y:by,px:bx,py:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,decay:.006+Math.random()*.007,col:pal[i%3],r:ring?1.1:.8+Math.random()*1.7,tw:Math.random()*6.28,crackle:Math.random()<.16})}
+ for(let i=0;i<26;i++)smoke.push({x:bx+(Math.random()-.5)*70,y:by+(Math.random()-.5)*46,r:12+Math.random()*26,l:.16,vx:(Math.random()-.5)*.35,vy:-.12-Math.random()*.2});
+ const n=name();if(n)texts.push({x:bx,y:by,t:n,l:1});
+}
+function frame(){raf=0;const now=performance.now();
+ x.clearRect(0,0,W,H);
+ smoke=smoke.filter(s=>{s.x+=s.vx;s.y+=s.vy;s.r+=.35;s.l-=.0016;if(s.l<=0)return false;
+  const g=x.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r);g.addColorStop(0,'rgba(210,220,235,'+s.l+')');g.addColorStop(1,'rgba(210,220,235,0)');
+  x.fillStyle=g;x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill();return true});
+ x.globalCompositeOperation='lighter';
+ rockets=rockets.filter(r=>{if(now<r.at)return true;
+  r.px=r.x;r.py=r.y;r.x+=r.vx;r.y+=r.vy;r.vy+=.055;
+  for(let i=0;i<5;i++)parts.push({x:r.x+(Math.random()-.5)*3,y:r.y+Math.random()*8,px:r.x,py:r.y,vx:(Math.random()-.5)*.7-r.vx*.12,vy:1.2+Math.random()*1.6,l:.75,decay:.03,col:i?'#ffca7a':'#fff5df',r:.7+Math.random(),tw:0,crackle:false});
+  x.strokeStyle='rgba(255,218,152,.9)';x.lineWidth=2.6;x.lineCap='round';x.beginPath();x.moveTo(r.px,r.py+16);x.lineTo(r.x,r.y);x.stroke();
+  x.fillStyle='#fff8e6';x.beginPath();x.arc(r.x,r.y,3,0,6.283);x.fill();
+  if(r.y<=r.ty||r.vy>-2.2){burst(r.x,Math.min(r.y,r.ty+24),r.pal);return false}return true});
+ parts=parts.filter(p=>{p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.042;p.vx*=.986;p.vy*=.99;p.l-=p.decay;p.tw+=.55;
+  if(p.l<=0){if(p.crackle&&Math.random()<.6)for(let i=0;i<4;i++)parts.push({x:p.x,y:p.y,px:p.x,py:p.y,vx:(Math.random()-.5)*2.4,vy:(Math.random()-.5)*2.4,l:.5,decay:.05,col:'#fff5df',r:.65,tw:0,crackle:false});return false}
+  const a=Math.max(p.l,0)*(0.72+0.28*Math.sin(p.tw));
+  x.globalAlpha=a*.65;x.strokeStyle=p.col;x.lineWidth=p.r;x.lineCap='round';
+  x.beginPath();x.moveTo(p.px-p.vx*3,p.py-p.vy*3);x.lineTo(p.x,p.y);x.stroke();
+  x.globalAlpha=a;x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y,p.r*.75,0,6.283);x.fill();return true});
+ texts=texts.filter(t=>{t.l-=.007;t.y-=.32;if(t.l<=0)return false;
+  x.globalAlpha=Math.min(1,t.l*1.4);x.fillStyle='#ffda98';x.textAlign='center';
+  x.font='400 44px WishBrush,"KaiTi","STKaiti",serif';x.shadowColor='rgba(240,185,90,.95)';x.shadowBlur=26;
+  x.fillText(t.t,t.x,t.y);x.shadowBlur=0;return true});
+ x.globalAlpha=1;x.globalCompositeOperation='source-over';
+ if(rockets.length||parts.length||smoke.length||texts.length)raf=requestAnimationFrame(frame);else x.clearRect(0,0,W,H)}
+function launch(){
+ const r=btn.getBoundingClientRect(),mx=r.left+r.width/2,my=r.top+18,now=performance.now();
+ for(let i=0;i<3;i++){shot++;
+  const tx=W*(0.24+0.26*i)+(Math.random()-.5)*40,ty=H*(0.16+0.07*(i%2))+Math.random()*30;
+  rockets.push({x:mx,y:my,px:mx,py:my,vx:(tx-mx)/46,vy:-Math.max(11,(my-ty)/40),ty,at:now+i*460,pal:palettes[shot%palettes.length]});
+  for(let j=0;j<10;j++)smoke.push({x:mx+(Math.random()-.5)*26,y:my+Math.random()*8,r:8+Math.random()*16,l:.22,vx:(Math.random()-.5)*.8,vy:-.3-Math.random()*.5});
+ }
+ if(!raf)raf=requestAnimationFrame(frame);
+}
+btn.addEventListener('pointerdown',e=>{e.stopPropagation();if(busy)return;busy=true;
+ btn.classList.remove('fired');btn.classList.add('lit');
+ setTimeout(()=>{btn.classList.remove('lit');btn.classList.add('fired');launch();
+  setTimeout(()=>{btn.classList.remove('fired');busy=false},1250)},730);
+},{passive:true});
+/* realistic grass blades + snow glints into finale scene */
+const svg=document.querySelector('.finaleScene');
+if(svg){const NS='http://www.w3.org/2000/svg';let d='',d2='';
+ for(let i=0;i<420;i++){const gx=Math.random()*1440,gy=392+Math.pow(Math.random(),1.6)*124,h=9+Math.random()*26*(gy/520),lean=(Math.random()-.5)*12;
+  d+='M'+gx.toFixed(0)+' '+gy.toFixed(0)+' Q'+(gx+lean*.4).toFixed(0)+' '+(gy-h*.6).toFixed(0)+' '+(gx+lean).toFixed(0)+' '+(gy-h).toFixed(0)+' '}
+ for(let i=0;i<160;i++){const gx=Math.random()*1440,gy=430+Math.pow(Math.random(),1.4)*88,h=6+Math.random()*16,lean=(Math.random()-.5)*9;
+  d2+='M'+gx.toFixed(0)+' '+gy.toFixed(0)+' Q'+(gx+lean*.4).toFixed(0)+' '+(gy-h*.6).toFixed(0)+' '+(gx+lean).toFixed(0)+' '+(gy-h).toFixed(0)+' '}
+ const mk=(dd,stroke,w,op)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',dd);p.setAttribute('fill','none');p.setAttribute('stroke',stroke);p.setAttribute('stroke-width',w);p.setAttribute('stroke-linecap','round');p.setAttribute('opacity',op);svg.appendChild(p)};
+ mk(d,'#31473a',1.7,.55);mk(d2,'#6d7a52',1.3,.5);
+ for(let i=0;i<130;i++){const cEl=document.createElementNS(NS,'circle');
+  cEl.setAttribute('cx',(Math.random()*1440).toFixed(0));cEl.setAttribute('cy',(360+Math.random()*155).toFixed(0));
+  cEl.setAttribute('r',(Math.random()*1.6+.5).toFixed(1));cEl.setAttribute('fill','#ffffff');cEl.setAttribute('opacity',(Math.random()*.5+.15).toFixed(2));svg.appendChild(cEl)}
+}
+})();
+</script>
 </body>
 </html>
