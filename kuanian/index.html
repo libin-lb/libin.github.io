@@ -287,7 +287,7 @@ body[data-view=home] .address:before{transform:rotate(180deg)}
 </head>
 <body data-view="loading">
 <canvas id="scene" role="img" aria-label="鲸跃出灯城，烟花落满江面。播放时可点按夜空加放烟花。"></canvas>
-<div class="shade"></div>
+<div class="shade"></div><canvas id="tapFx" style="position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none"></canvas>
 <div id="loading" role="status">正在点亮两岸的灯笼</div>
 <svg style="position:absolute;width:0;height:0;pointer-events:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="i-star" viewBox="0 0 32 32"><path fill="currentColor" d="M12 2Q13.5 16 24 17Q13.5 18 12 32Q10.5 18 0 17Q10.5 16 12 2M25 0Q26 6 32 7Q26 8 25 14Q24 8 18 7Q24 6 25 0"/></symbol>
@@ -4540,9 +4540,6 @@ function toggle(){
 }
 function pop(ev){
  if(view==='home'){begin();return}
- if(view==='end')return;
- if(view!=='play')return;
- engine.burst(time,ev.clientX/innerWidth,1-ev.clientY/innerHeight);
 }
 function divisions(value){
  let ch=Array.from(value);let arr=[{split:0,parts:[value]}];
@@ -4720,7 +4717,7 @@ function connect(){
     Object.assign(gift,d);
     wasPlaying=false;$('editor').close();newScore();begin();
  };
- const nameLink=()=>location.origin+location.pathname+'?v=7#'+new URLSearchParams({to:gift.to,note:gift.note,split:gift.split}).toString();
+ const nameLink=()=>location.origin+location.pathname+'?v=8#'+new URLSearchParams({to:gift.to,note:gift.note,split:gift.split}).toString();
  if(gift.to&&gift.to!=='你的名字')$('nameInput').value=gift.to;
  $('nameBar').onsubmit=e=>{e.preventDefault();const name=clean($('nameInput').value);
    if(!name||count(name)>6){info('名字写 1 到 6 个字');return}
@@ -4815,6 +4812,41 @@ async function launch(first=true){
 launch();
 
 
+})();
+</script>
+
+<script>
+(()=>{ // Tap fireworks: independent 2D layer, works home/play/pause/end, iOS pointerdown
+const c=document.getElementById('tapFx'),x=c.getContext('2d');
+let W,H,dpr,parts=[],rockets=[],texts=[],raf=0,nextLaunch=0,tapN=0;
+const rs=()=>{dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};
+rs();addEventListener('resize',rs);
+const name=()=>{const h=new URLSearchParams(location.hash.slice(1)).get('to');const i=document.getElementById('nameInput');return (i&&i.value.trim())||h||''};
+const cols=['#ffda98','#fff5df','#7fe7d2','#ff9ecb','#9ecbff','#c3a6ff'];
+function burst(bx,by,col){for(let i=0;i<110;i++){const a=Math.random()*6.283,v=.6+Math.random()*4.8;parts.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,col,r:1+Math.random()*1.8})}
+ const n=name();if(n)texts.push({x:bx,y:by,t:n,l:1})}
+function frame(){raf=0;const now=performance.now();
+ x.clearRect(0,0,W,H);x.globalCompositeOperation='lighter';
+ rockets=rockets.filter(r=>{if(now<r.at)return true;r.y+=r.vy;r.vy*=.985;
+   x.strokeStyle='#ffda98';x.lineWidth=2.4;x.beginPath();x.moveTo(r.x,r.y+14);x.lineTo(r.x,r.y);x.stroke();
+   x.fillStyle='#fff5df';x.beginPath();x.arc(r.x,r.y,2.6,0,6.283);x.fill();
+   if(r.y<=r.ty||r.vy>-2){burst(r.x,Math.min(r.y,r.ty+30),r.col);return false}return true});
+ parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.045;p.vx*=.986;p.l-=.012;
+   if(p.l<=0)return false;x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill();return true});
+ texts=texts.filter(t=>{t.l-=.008;t.y-=.35;if(t.l<=0)return false;
+   x.globalAlpha=Math.min(1,t.l*1.4);x.fillStyle='#ffda98';x.textAlign='center';
+   x.font='600 34px "KaiTi","STKaiti",serif';x.shadowColor='#f0b45a';x.shadowBlur=18;
+   x.fillText(t.t,t.x,t.y);x.shadowBlur=0;return true});
+ x.globalAlpha=1;x.globalCompositeOperation='source-over';
+ if(rockets.length||parts.length||texts.length)raf=requestAnimationFrame(frame);else x.clearRect(0,0,W,H)}
+addEventListener('pointerdown',e=>{
+ if(e.target.closest('button,input,select,textarea,a,dialog,.hud,#nameBar,header .topTools,#welcome .actions'))return;
+ const now=performance.now(),at=Math.max(now,nextLaunch),queued=at>now+40;nextLaunch=at+340;tapN++;
+ const off=queued?(tapN%2?1:-1)*Math.min(90,W*.1):0;
+ const tx=Math.max(30,Math.min(W-30,e.clientX+off)),ty=Math.max(60,e.clientY-(queued?30:0));
+ rockets.push({x:tx,y:H+10,vy:-Math.max(9,(H-ty)/34),ty,at,col:cols[tapN%cols.length]});
+ if(!raf)raf=requestAnimationFrame(frame);
+},{passive:true});
 })();
 </script>
 </body>
