@@ -270,6 +270,13 @@ body[data-view=home]{--paper:#f2f6ff;--gold:#c8e2ff}
 body[data-view=home] h1{color:#f4f7ff;text-shadow:0 1px 36px #a5bbff37,0 6px 36px #03071799}
 body[data-view=home] .brand{color:var(--gold)}
 #hint{font-size:13px;color:#e9f3ffd6;text-shadow:0 2px 9px #000,0 1px 6px #000}
+#nameBar{position:fixed;left:var(--pad);bottom:calc(var(--safeB) + 64px);z-index:5;display:flex;gap:8px;align-items:center;background:rgba(6,14,32,.72);border:1px solid rgba(254,231,199,.35);border-radius:999px;padding:6px 6px 6px 14px;backdrop-filter:blur(10px)}
+#nameBar input{background:transparent;border:0;outline:0;color:#fff5df;font-size:15px;width:96px}
+#nameBar input::placeholder{color:#bfc7d9}
+#nameBar button{border-radius:999px;padding:8px 14px;font-size:14px;color:#1a1206;background:linear-gradient(135deg,#ffda98,#f0b45a);border:0}
+#nameBar #copyNameLink{background:transparent;color:#ffda98;border:1px solid rgba(254,231,199,.45)}
+@media(max-width:700px){#nameBar{left:12px;bottom:calc(var(--safeB) + 58px)}#nameBar input{width:76px}}
+
 @media(min-aspect-ratio:13/10){.shade:after{content:"";position:absolute;inset:auto 0 0;height:18vh;background:linear-gradient(transparent,#00071694 88%)}}
 #welcome .primary{color:#0c1422;background:linear-gradient(125deg,#fff,#bedefa);box-shadow:0 4px 38px #59aff120}
 #welcome .primary:hover{background:#fff;box-shadow:0 6px 48px #a3c7ff42}
@@ -310,6 +317,7 @@ body[data-view=home] .address:before{transform:rotate(180deg)}
  </div>
 </main>
 <button type="button" id="resetRig">回到原视角</button><div id="hint">点按放烟花（从下面升起）　·　暂停后可拖动画面</div>
+<form id="nameBar"><input id="nameInput" maxlength="6" autocomplete="off" enterkeyhint="done" placeholder="输入名字"><button type="submit">写进烟花</button><button type="button" id="copyNameLink">复制链接</button></form>
 <section class="hud" aria-label="播放控制">
  <button id="pause" aria-label="暂停" title="播放或暂停"><svg aria-hidden="true"><use id="pauseIcon" href="#i-pause"/></svg></button>
  <button id="restart" aria-label="重播" title="重播"><svg aria-hidden="true"><use href="#i-restart"/></svg></button>
@@ -4712,6 +4720,16 @@ function connect(){
     Object.assign(gift,d);
     wasPlaying=false;$('editor').close();newScore();begin();
  };
+ const nameLink=()=>location.origin+location.pathname+'?v=7#'+new URLSearchParams({to:gift.to,note:gift.note,split:gift.split}).toString();
+ if(gift.to&&gift.to!=='你的名字')$('nameInput').value=gift.to;
+ $('nameBar').onsubmit=e=>{e.preventDefault();const name=clean($('nameInput').value);
+   if(!name||count(name)>6){info('名字写 1 到 6 个字');return}
+   gift.to=name;history.replaceState(null,'',nameLink());newScore();begin();
+   info('名字已写进烟花，链接也带名字了')};
+ $('copyNameLink').onclick=async()=>{const name=clean($('nameInput').value);
+   if(name&&count(name)<=6){gift.to=name;history.replaceState(null,'',nameLink());newScore()}
+   try{await navigator.clipboard.writeText(nameLink());info('带名字的链接已复制，发给对方打开就是他的名字')}
+   catch{info(nameLink())}};
  $('seek').onpointerdown=()=>{dragging=true;beforeSeek=view==='play';if(beforeSeek)stop();controls()};
  $('seek').oninput=()=>{
    const prev=view==='play';
