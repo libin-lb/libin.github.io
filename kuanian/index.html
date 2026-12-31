@@ -4450,7 +4450,7 @@ function newScore(force=false) {
 function fit(){
  if(!engine)return;
  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
- const f=Math.min(devicePixelRatio||1,Math.sqrt(8294400/(w*h)),4096/w,4096/h);
+ const cap=(Math.min(w,h)<700||navigator.maxTouchPoints>0)?460000:2600000;const f=Math.min(devicePixelRatio||1,Math.sqrt(cap/(w*h)),1.5,4096/w,4096/h);
  let ww=Math.round(w*f),hh=Math.round(h*f);aspect=ww/hh;
  if(ww!==engine.w||hh!==engine.h)engine.size(ww,hh);
  newScore();
@@ -4487,7 +4487,8 @@ function tick(n){
     now=song.currentTime;start=n-now*1000;
  }
  time=clamp(now,0,clip);
- engine.draw(time);sync();
+ sync();
+ if(n-(tick.last||0)>=33){tick.last=n;engine.draw(time)}
  if(time>=clip-.0005){
    halt();state('end');return;
  }
@@ -4735,9 +4736,35 @@ function connect(){
        if(view==='play')stop();else if(view==='home')cancelAnimationFrame(raf)
     }else if(view==='home'&&!$('editor').open)idle()
  });
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(view==='play')stop();else halt();info('画面正在恢复…')});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();halt();info('画面正在恢复…');setTimeout(()=>{if(canvas.getContext('webgl2')&&canvas.getContext('webgl2').isContextLost())fallback2d()},2500)});
  canvas.addEventListener('webglcontextrestored',()=>launch(false));
  hookOrbit()
+}
+function fallback2d(){
+ document.body.dataset.view='play';$('loading').hidden=true;
+ const c=canvas,x=c.getContext('2d');let W,H,parts=[],rockets=[];
+ const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener('resize',rs);
+ const burst=(bx,by)=>{const col=['#ffda98','#fff5df','#7fe7d2','#ff9ecb','#9ecbff'][(Math.random()*5)|0];
+  for(let i=0;i<90;i++){const a=Math.random()*6.283,v=1+Math.random()*4.5;
+   parts.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,col})}};
+ canvas.onclick=e=>burst(e.clientX,e.clientY);
+ let t0=performance.now();
+ (function fr(n){requestAnimationFrame(fr);
+  x.fillStyle='rgba(7,13,27,.28)';x.fillRect(0,0,W,H);
+  if(Math.random()<.045)rockets.push({x:W*(.15+Math.random()*.7),y:H,vy:-(H*.011+Math.random()*3),ty:H*(.15+Math.random()*.4)});
+  rockets=rockets.filter(r=>{r.y+=r.vy;x.fillStyle='#ffda98';x.fillRect(r.x,r.y,2,6);
+   if(r.y<=r.ty){burst(r.x,r.y);return false}return true});
+  parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.vx*=.985;p.l-=.011;
+   x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y,2,0,6.283);x.fill();
+   x.globalAlpha=1;return p.l>0});
+  const t=((n-t0)/1000)%30;$('seek').value=String(t);
+  $('readout').textContent='00:'+String(Math.floor(t)).padStart(2,'0');
+  x.fillStyle='#ffda98';x.textAlign='center';
+  x.font='44px "KaiTi","STKaiti",serif';x.fillText('一起跨年',W/2,H*.42);
+  x.font='16px sans-serif';x.fillStyle='#fff5df';
+  x.fillText('想用一场烟花，约你跨两次年',W/2,H*.42+42);
+  x.fillText('点按夜空放烟花',W/2,H*.42+72);
+ })(t0);
 }
 async function launch(first=true){
  try{
@@ -4747,10 +4774,10 @@ async function launch(first=true){
    await engine.prepare(async label=>{ $('loading').textContent=label;await waitPaint() });
    cardHash='';fit();
    if(first)connect();
-   idle()
+   idle();begin()
  }catch(e){
    console.error(e.message,e.stack);
-   $('loading').textContent='需要支持 WebGL 2 的浏览器。请开启硬件加速，用新版 Edge 或 Chrome 打开。';
+   fallback2d();
  }
 }
 launch();
