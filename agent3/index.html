@@ -355,11 +355,12 @@ function speak(text){
 let voiceChat=false;
 function listen(cb){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){bubble("msg ai","这个浏览器不支持语音识别，用键盘上的听写按钮也能说话输入。");return}
-  const r=new SR();r.lang="zh-CN";r.interimResults=false;
+  if(!SR){bubble("msg ai","这个浏览器不支持网页语音识别。点输入框，用键盘上的🎤听写按钮说话，一样能输入。");$("input").focus();return}
+  const r=new SR();r.lang="zh-CN";r.interimResults=false;r.continuous=false;try{navigator.mediaDevices&&navigator.mediaDevices.getUserMedia({audio:true}).catch(()=>{})}catch(e){}
   $("status").textContent="🎤 在听你说…";
   r.onresult=e=>{const t=e.results[0][0].transcript;$("status").textContent="努力工作中";cb(t)};
-  r.onerror=()=>{$("status").textContent="努力工作中";bubble("msg ai","没听清，再点一次麦克风说。")};
+  r.onerror=e=>{$("status").textContent="努力工作中";
+    bubble("msg ai","语音没成（"+(e.error||"未知")+"）。iPhone 上要在 Safari 打开并允许麦克风；不行就点输入框用键盘🎤听写。")};
   r.start();
 }
 $("micBtn").onclick=()=>listen(t=>{$("input").value=t;send()});
@@ -374,14 +375,14 @@ document.querySelector("header .avatar").onclick=()=>$("setBtn").click();
 document.querySelector("header .avatar").style.cursor="pointer";
 renderHistory();
 </script>
-<nav id="tabs" style="display:flex;border-top:1px solid var(--line);background:#141419;padding-bottom:env(safe-area-inset-bottom)">
- <button data-tab="chat" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:21px;color:var(--text)">💬</button>
- <button data-tab="feed" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:21px;color:var(--muted)">📰</button>
- <button data-tab="memory" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:21px;color:var(--muted)">💡</button>
- <button data-tab="goals" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:21px;color:var(--muted)">☑</button>
- <button data-tab="settings" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:21px;color:var(--muted)">👥</button>
+<nav id="tabs" style="position:relative;z-index:35;display:flex;flex:none;border-top:1px solid var(--line);background:#141419;padding-bottom:env(safe-area-inset-bottom)">
+ <button data-tab="chat" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--text)">💬</button>
+ <button data-tab="feed" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">📰</button>
+ <button data-tab="memory" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">💡</button>
+ <button data-tab="goals" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">☑</button>
+ <button data-tab="settings" style="flex:1;background:none;border:none;padding:14px 0 12px;min-height:56px;cursor:pointer;font-size:21px;color:var(--muted)">👥</button>
 </nav>
-<div id="panel" style="display:none;position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 90px">
+<div id="panel" style="display:none;position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 120px">
  <div style="max-width:760px;margin:0 auto">
   <div style="display:flex;align-items:center"><h2 id="panelTitle" style="margin:0;flex:1"></h2><button id="panelClose">✕</button></div>
   <div id="panelBody" style="margin-top:16px;line-height:1.8"></div>
