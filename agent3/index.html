@@ -288,7 +288,57 @@ $("newBtn").onclick=newChat;$("drawerNew").onclick=newChat;
 $("drawerSet").onclick=()=>{$("drawer").style.display="none";$("setBtn").click()};
 $("drawerShare").onclick=async()=>{const d={title:"muse",text:"我做了一个跟 Muse 一样干活的 Agent，只换了国内模型，点开就能用：",url:location.href};
   try{if(navigator.share)await navigator.share(d);else throw 0}catch(e){await navigator.clipboard.writeText(d.text+d.url);bubble("msg ai","分享文案+链接已复制。")}};
+
+/* 底部标签：对话 / 热点 / 记忆 / 目标 / 设置 */
+function openPanel(title,html){$("panelTitle").textContent=title;$("panelBody").innerHTML=html;$("panel").style.display="block"}
+$("panelClose").onclick=()=>$("panel").style.display="none";
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=async()=>{
+  const t=b.dataset.tab;
+  document.querySelectorAll("#tabs button").forEach(x=>x.style.color="var(--muted)");b.style.color="var(--text)";
+  if(t==="chat"){$("panel").style.display="none";return}
+  if(t==="settings"){$("setBtn").click();return}
+  if(t==="memory"){
+    const m=store.get("memory",[]),todos=store.get("todos",[]);
+    openPanel("🧠 记忆",
+      "<h3>长期记忆</h3>"+(m.length?m.map((x,i)=>"<div class='step'>"+(i+1)+". "+x+"</div>").join(""):"<p style='color:var(--muted)'>还没有。跟它说「记住……」就会存进来。</p>")+
+      "<h3>待办</h3>"+(todos.length?todos.map((x,i)=>"<div class='step'>"+(i+1)+". "+x+"</div>").join(""):"<p style='color:var(--muted)'>没有待办。</p>")+
+      "<h3>对话记忆</h3><p style='color:var(--muted)'>已记住 "+history.length+" 条对话，重启不丢。点右上角 🧹 可清空。</p>");
+    return}
+  if(t==="goals"){
+    const todos=store.get("todos",[]);
+    openPanel("🎯 目标",
+      (todos.length?todos.map((x,i)=>"<div class='plan'>"+(i+1)+". "+x+"</div>").join(""):"<p style='color:var(--muted)'>还没有目标。跟它说「记个待办……」或在下面添加。</p>")+
+      "<div style='display:flex;gap:8px;margin-top:14px'><input id='goalInput' placeholder='新目标…' style='flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:15px;outline:none'><button id='goalAdd' class='primary' style='padding:12px 18px'>添加</button></div>");
+    $("goalAdd").onclick=()=>{const v=$("goalInput").value.trim();if(!v)return;
+      const td=store.get("todos",[]);td.push(v);store.set("todos",td);
+      document.querySelector('[data-tab="goals"]').click()};
+    return}
+  if(t==="feed"){
+    openPanel("🔥 热点","<p style='color:var(--muted)'>正在抓今天的热点…</p>");
+    const topics=["今日热门新闻","AI 最新动态","科技热点"];
+    let html="";
+    for(const q of topics){
+      const out=await runTool("web_search",{query:q});
+      html+="<h3>"+q+"</h3><div class='step' style='white-space:pre-wrap'>"+String(out).slice(0,900)+"</div>";
+    }
+    html+="<p style='color:var(--muted)'>想看详细简报，回对话跟它说「搜今天的热门新闻并总结」。</p>";
+    if($("panel").style.display!=="none")$("panelBody").innerHTML=html;
+    return}
+});
 renderHistory();
 </script>
+<nav id="tabs" style="display:flex;border-top:1px solid var(--line);background:#141419;padding-bottom:env(safe-area-inset-bottom)">
+ <button data-tab="chat" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:12px;color:var(--text)">💬<br>对话</button>
+ <button data-tab="feed" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:12px;color:var(--muted)">🔥<br>热点</button>
+ <button data-tab="memory" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:12px;color:var(--muted)">🧠<br>记忆</button>
+ <button data-tab="goals" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:12px;color:var(--muted)">🎯<br>目标</button>
+ <button data-tab="settings" style="flex:1;background:none;border:none;padding:10px 0 8px;font-size:12px;color:var(--muted)">⚙<br>设置</button>
+</nav>
+<div id="panel" style="display:none;position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 18px 90px">
+ <div style="max-width:760px;margin:0 auto">
+  <div style="display:flex;align-items:center"><h2 id="panelTitle" style="margin:0;flex:1"></h2><button id="panelClose">✕</button></div>
+  <div id="panelBody" style="margin-top:16px;line-height:1.8"></div>
+ </div>
+</div>
 </body>
 </html>
